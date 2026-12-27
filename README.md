@@ -4,6 +4,73 @@
 
 **Agent and Tool Launcher with Approvals and Supervision**
 
+ATLAS brings agent activity, approvals and conversations together in a local dashboard. Try the demo with sample data before connecting a project.
+
+**[Download ATLAS 2.2.9 for Windows x64 (EXE, 36.5 MB)](https://github.com/Attys-syttA/ATLAS/releases/download/v2.2.9-windows-r2/ATLAS-2.2.9-Setup-x64-r2.exe)** · [Windows release notes](https://github.com/Attys-syttA/ATLAS/releases/tag/v2.2.9-windows-r2) · [Source archives](https://github.com/Attys-syttA/ATLAS/releases/tag/v2.2.9)
+
+## Install on Windows
+
+The installer includes Node.js and installs the dashboard for your Windows account. You can start the demo without an AI account, a separate Node.js installation or an archive extractor.
+
+> [!WARNING]
+> The installer has no Windows code signature. Microsoft Defender SmartScreen may show **Windows protected your PC**. We saw this warning in Windows Sandbox. If you are unsure, choose **Don’t run**. Keep SmartScreen enabled. Check the download source and the SHA-256 below before deciding whether to run the file.
+
+<details>
+<summary>Check the installer in PowerShell</summary>
+
+Open PowerShell in the folder containing the download and run this command. It only reads the file.
+
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\ATLAS-2.2.9-Setup-x64-r2.exe'
+```
+
+Expected SHA-256
+
+```text
+D15864A74211F5ABF73302957AA4553D4344D906DA5D7987383DE3BE9ED82E7B
+```
+
+If the hash differs, do not run the file. A match confirms that the bytes agree with this published checksum. It does not verify the publisher.
+
+</details>
+
+1. Close any running copy of ATLAS. If you used the earlier test installer, uninstall it first.
+2. Open `ATLAS-2.2.9-Setup-x64-r2.exe` and choose English or Hungarian. The desktop shortcut and the separate Codex chat launcher are optional.
+3. In **Start → ATLAS**, choose **ATLAS – Demo** to explore the dashboard or **ATLAS – Getting started** for the illustrated guide. Sending messages and starting tasks are disabled in the demo.
+4. Keep the console window open. Type **o** and press **Enter** to reopen the dashboard, or **q** and **Enter** to stop it.
+
+To remove ATLAS, stop it and uninstall it from Windows Settings under **Apps**. Personal settings and saved chat history stay on your computer. For the Codex plug-in, follow the [separate installation steps](#install).
+
+<details>
+<summary>Magyar telepítési útmutató és SmartScreen-figyelmeztetés</summary>
+
+**[Windows x64 telepítő letöltése (36,5 MB)](https://github.com/Attys-syttA/ATLAS/releases/download/v2.2.9-windows-r2/ATLAS-2.2.9-Setup-x64-r2.exe)**
+
+A telepítő tartalmazza a Node.js-t. Semmit sem kell kicsomagolnod.
+
+**A telepítőnek nincs Windows-kódaláírása.** A SmartScreen a próbán megjelenítette az „A Windows megvédte a számítógépét” figyelmeztetést. Ha bizonytalan vagy, válaszd a **Futtatás mellőzése** gombot. Hagyd bekapcsolva a védelmet. A fenti PowerShell-paranccsal ellenőrizheted a fájlt. Ha a lenyomat eltér, ne indítsd el. Az egyezés a fájl azonosságát mutatja, a kiadót nem hitelesíti.
+
+1. Zárd be a futó ATLAS-t. Ha a korábbi próbaváltozatot telepítetted, előbb távolítsd el.
+2. Indítsd el a letöltött EXE-t, és válaszd a magyar nyelvet. Az asztali ikon és a Codex-csevegéshez tartozó külön indító választható.
+3. A **Start → ATLAS** mappában válaszd az **ATLAS – Bemutató** vagy az **ATLAS – Első lépések** indítót. A bemutató mintaadatokkal működik, fiók nélkül is kipróbálható.
+4. Hagyd nyitva a parancsablakot. Az **o + Enter** újra megnyitja, a **q + Enter** leállítja a panelt.
+
+Eltávolításhoz állítsd le a panelt, majd a Windows Gépház **Alkalmazások** részében keresd az ATLAS-t. A személyes beállítások és a mentett beszélgetések megmaradnak.
+
+</details>
+
+## A tour of the dashboard
+
+The demo uses sample data. Select a screenshot to enlarge it.
+
+[![Overview showing the status of each agent and the selected Codex task](https://raw.githubusercontent.com/Attys-syttA/ATLAS/main/.github/screenshots/overview.png)](https://raw.githubusercontent.com/Attys-syttA/ATLAS/main/.github/screenshots/overview.png)
+
+| Chat | Searchable help |
+| --- | --- |
+| [![Chat with a selected agent and its workspace permissions](https://raw.githubusercontent.com/Attys-syttA/ATLAS/main/.github/screenshots/chat.png)](https://raw.githubusercontent.com/Attys-syttA/ATLAS/main/.github/screenshots/chat.png) | [![Help with a chapter list and shortcuts to the eleven dashboard pages](https://raw.githubusercontent.com/Attys-syttA/ATLAS/main/.github/screenshots/help.png)](https://raw.githubusercontent.com/Attys-syttA/ATLAS/main/.github/screenshots/help.png) |
+
+## Run from an archive
+
 Use Node.js 24.15 or later. Extract the whole archive before starting the panel.
 
 | Windows | Other platforms | What opens |
@@ -18,7 +85,9 @@ Press **o** then Enter to reopen the dashboard or **q** then Enter to stop it.
 Use the normal configuration or pass an explicit path with
 `npm run atlas -- --config /path/to/panel.json`.
 
-### Chat in the registered dashboard
+## Chat in the registered dashboard
+
+The commands below assume a source checkout or an extracted archive. For the Windows installer, open **ATLAS – Getting started** for the bundled Node.js command.
 
 - **ChatGPT** uses your account after you sign in and explicitly allow plan usage.
   Check the plan allowance and the extra credit setting before sending. ATLAS
@@ -32,7 +101,8 @@ Use the normal configuration or pass an explicit path with
 - **History settings** keeps 2, 4, 6, 8 or 12 recent exchanges in full.
   Summaries are optional. Review each extra request before it uses your allowance.
   Check the saved summary for mistakes. Older messages remain available locally.
-- **Codex** requires `ATLAS.cmd --codex-chat` or `npm run atlas -- --codex-chat`.
+- **Codex** on Windows uses the optional **ATLAS – With Codex chat** shortcut.
+  From an archive, run `ATLAS.cmd --codex-chat` or `npm run atlas -- --codex-chat`.
   Only connect trusted local threads. Use `node panel/src/cli.mjs connect --workspace DIR --thread ID --details`
   to opt a session into detailed viewing. Select that thread in Chat. Sending a
   message can start work with the thread's permissions or queue it in its existing
@@ -131,7 +201,8 @@ different served model, API route, retry, or fallback. See the
 
 ## See what is happening
 
-On Windows, open the optional dashboard from its
+After using the Windows installer, open **Start → ATLAS → ATLAS 2.2.9**.
+If you installed the Codex plug-in from source, you can create an optional
 [desktop shortcut](INSTALL-IN-CODEX.md#optional-windows-dashboard-shortcut).
 You can also open the panel at its localhost address. The browser dashboard
 has been verified in Chrome on Windows. Panel 0.6.1 also opened and refreshed
@@ -173,6 +244,8 @@ separate action. Register the sessions and runs you want to observe; the panel
 doesn't automatically read every conversation on your computer.
 
 ## Install
+
+These steps install the optional Codex plug-in from a source checkout. The Windows dashboard installer works independently.
 
 You need **Node.js 24.15+**, a Codex client with plugin support, and your own model
 access. Native workers need a compatible configured route. Claude mode needs
@@ -317,7 +390,7 @@ savings promise for this package or every model combination.
 
 ## Before you use it
 
-This is a local release rehearsal build. See [troubleshooting](docs/TROUBLESHOOTING.md) for
+See [troubleshooting](docs/TROUBLESHOOTING.md) for
 setup and compatibility issues. Instructions and file scopes are not an OS sandbox.
 Your selected model, credentials, and permissions stay under your control.
 Use one active orchestration policy per task.
