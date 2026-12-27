@@ -103,7 +103,7 @@ const reach = a => a.member?.tools === false ? tr('Csak beszélgetés') : a.read
 // It never joins the companion chat store or grants another agent access.
 function codexRoom(token) {
   const pick = el('select'), state = el('span', 'sub'), log = el('div', 'log'), input = el('textarea');
-  const decisions = button(tr('Vezérlés'), () => document.getElementById('controls')?.click());
+  const decisions = button(tr('Jóváhagyások'), () => document.querySelector('#nav button[data-page=decision]')?.click());
   const send = el('button', 'btn pri', tr('Küldés')), hint = el('span', 'sub'), warning = el('p', 'warning');
   const billing = billingNote('codex-live', token);
   const form = el('form', 'say', warning, billing, el('label', 'fld', tr('Üzenet a Codexnek'), input), el('div', 'foot', hint, send));

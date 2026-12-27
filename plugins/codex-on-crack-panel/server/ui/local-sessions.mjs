@@ -265,7 +265,7 @@ export function createLocalSessionFlows(request, t = (en) => en) {
             ...(reattach ? { reattach } : {}),
           });
           const done = result.outcomes.filter((entry) => ['registered', 'reattached'].includes(entry.status)).length;
-          if (done) await refreshPanel();
+          if (done) await refreshPanel(result.outcomes.length === 1 ? result.outcomes[0].sessionId : undefined);
           if (!dialog.open) return;
           busy = false;
           panel.inert = false;

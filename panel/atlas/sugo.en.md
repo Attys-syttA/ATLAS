@@ -4,7 +4,7 @@
 
 ATLAS brings project activity, tasks and conversations together. Select a picture in this guide to enlarge it. Press Esc to return to the text.
 
-> The pictures use sample data. The demo cannot launch programs or send messages. My workspace is read-only. In the registered dashboard, use Controls to manage connected work.
+> The pictures use sample data. The demo cannot launch programs or send messages. My workspace is read-only. In the registered dashboard, connect a session in the toolbar and switch conversations using the Codex thread selector.
 
 ![The Overview during work: Codex is on step five, Claude is helping, and two messages are waiting in the Inbox](attekintes)
 
@@ -94,7 +94,7 @@ The agent can report progress and submit evidence through the **atlas-panel** MC
 
 ## Launch {#launch}
 
-> Explore this page with sample data in the demo. This page cannot perform live actions in the public edition. Start local programs separately.
+> In the registered dashboard, select a launch profile, check the preview and confirm. If the button is disabled, the profile explains why. The local program launcher below is a demo.
 
 ![The demo launcher with sample data](inditas)
 
@@ -271,7 +271,7 @@ Supported formats: txt, md, csv, tsv, log, json, docx, xlsx. PDF and older doc o
 
 ## Approvals {#decision}
 
-> Explore this page with sample data in the demo. This page cannot perform live actions in the public edition. For live reviews, open Controls in the registered dashboard.
+> In the registered dashboard, select a submission here. Inspect the evidence, send feedback or expand Approval actions to request changes or approve the revision. The example below uses sample data.
 
 Here you reply to Codex without opening the Codex app. Two kinds of items can appear: a question during work, and a report at the end of a turn.
 
@@ -453,6 +453,8 @@ In the black window, type ((o)), then ((Enter)). If the new tab also shows the o
 - A model running on your computer does not send the text you give it anywhere.
 
 ## What's new {#ujdonsagok}
+
+In 2.2.12, Launch and Approvals stay inside the dashboard and keep your project and thread selection.
 
 The 2.2.11 security update restricts icons to the local set. Words on either side of a help comment stay separate.
 

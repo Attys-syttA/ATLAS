@@ -168,7 +168,9 @@ function modelName(model) {
 // ---------------------------------------------------------------- app
 
 export function mountPanel(root, transport) {
-  const browser = transport.kind === 'http';
+  const atlas = transport.atlas;
+  let scope, requestId = 0;
+  const browser = transport.kind === 'http' && !atlas;
   let hu = transport.locale === 'hu';
   let localeSeen = false;
   const savedDisplay = {};
@@ -286,7 +288,10 @@ export function mountPanel(root, transport) {
   };
   const host = transport.host ?? null;
   const local = () => ui.snapshot?.provenance === 'real' && ui.snapshot.workspaceDisplay ? transport.local : null;
-  const refreshLocal = () => refresh({ force: true });
+  const refreshLocal = async (id) => {
+    await atlas?.changed(id);
+    await refresh({ force: true });
+  };
   const visibility = (id) => Object.hasOwn(ui.snapshot?.workspaceDisplay?.hiddenSessions ?? {}, id);
   const localAction = (name, key, handler, cls = '') => h('button', {
     class: ('button ' + cls).trim(), dataset: { key }, onclick: (event) => handler(event.currentTarget),
@@ -416,8 +421,11 @@ export function mountPanel(root, transport) {
   }
 
   async function refresh({ force = false } = {}) {
+    const seq = ++requestId;
     try {
       const next = await transport.state();
+      if (atlas && seq !== requestId) return;
+      const recovered = ui.connection === 'lost';
       ui.connection = 'live';
       ui.lastOk = new Date();
       ui.error = null;
@@ -434,7 +442,7 @@ export function mountPanel(root, transport) {
       }
       const prefsChanged = applyPreferences(transport.preferences?.());
       const signature = JSON.stringify({ ...next, generatedAt: null });
-      if (force || prefsChanged || signature !== ui.signature) {
+      if (force || recovered || prefsChanged || signature !== ui.signature) {
         ui.snapshot = next;
         ui.signature = signature;
         render();
@@ -443,6 +451,7 @@ export function mountPanel(root, transport) {
         renderConnection();
       }
     } catch (error) {
+      if (atlas && seq !== requestId) return;
       ui.connection = 'lost';
       ui.error = error?.message ?? t('Connection lost.', 'Megszakadt a kapcsolat.');
       render();
@@ -484,6 +493,12 @@ export function mountPanel(root, transport) {
     const selection = key && 'selectionStart' in active ? [active.selectionStart, active.selectionEnd] : null;
     const scroll = window.scrollY;
     root.replaceChildren(view());
+    if (atlas) {
+      for (const button of root.querySelectorAll('button')) {
+        button.classList.add('btn');
+        if (button.matches('.primary, [aria-pressed=true]')) button.classList.add('pri');
+      }
+    }
     if (key) {
       const again = root.querySelector(`[data-key="${CSS.escape(key)}"]`);
       if (again) {
@@ -528,8 +543,11 @@ export function mountPanel(root, transport) {
 
   function view() {
     let s = ui.snapshot;
-    const shell = h('div', { class: 'shell' });
-    shell.append(topbar(s));
+    const shell = h('div', { class: atlas ? 'atlas-actions' : 'shell' });
+    if (atlas) {
+      if (!scope) return shell;
+      shell.append(h('h2', { text: scope.title }));
+    } else shell.append(topbar(s));
     if (ui.connection === 'lost') {
       shell.append(h('div', { class: 'strip lost', role: 'alert' },
         h('span', { class: 'grow' }, h('strong', { text: t('Disconnected. ', "Megszakadt a kapcsolat. ") }),
@@ -537,16 +555,18 @@ export function mountPanel(root, transport) {
           ui.error ?? ''),
         h('button', { class: 'button small', onclick: () => refresh({ force: true }) }, t('Retry', "Újrapróbálás"))));
     }
+    if (atlas && ui.connection === 'lost') return shell;
     if (!s) {
       shell.append(h('div', { class: 'loading' }, h('p', { class: 'muted', text: t('Connecting to the panel controller…', "Kapcsolódás a panelhez…") }),
         h('div', { class: 'skeleton', style: 'width:62%' }), h('div', { class: 'skeleton', style: 'width:40%' }), h('div', { class: 'skeleton', style: 'width:54%' })));
       return shell;
     }
     if (s.provenance === 'unconfigured') {
-      shell.append(unconfigured(s));
+      shell.append(atlas ? h('p', { text: t('No project connected.', 'Nincs csatlakoztatott projekt.') }) : unconfigured(s));
       return shell;
     }
     if (s.sourceProblem) shell.append(h('div', { class: 'strip lost', role: 'status', text: notice(s.sourceProblem) }));
+    if (atlas && s.sourceProblem) return shell;
     if (s.provenance === 'demo') {
       shell.append(h('div', { class: 'strip demo' },
         h('span', { class: 'grow' }, h('strong', { text: t('Demo data. ', "Mintaadatok. ") }),
@@ -564,6 +584,10 @@ export function mountPanel(root, transport) {
         })),
       };
       if (!w.available) shell.append(h('p', { class: 'strip lost', role: 'status' }, t('Saved display settings are unavailable.', "A mentett megjelenítési beállítások nem érhetők el.")));
+    }
+    if (atlas) {
+      shell.append(inlineView(s));
+      return shell;
     }
     shell.append(projectTabs(s));
     s=projectScope(s,ui.projectId);
@@ -704,19 +728,57 @@ export function mountPanel(root, transport) {
   const showingCompleted = () => ui.showCompleted ?? ui.prefs.showCompletedRuns;
   const listed = (s) => s.runs.filter((r) => showingCompleted() || r.state !== 'completed' || r.id === ui.runId);
 
+  function projectTools(s, hidden) {
+    const localFlows = local();
+    const project = s.workspaces.find((item) => item.id === ui.projectId);
+    return localFlows ? h('div', { class: 'local-actions sidebar-tools' },
+      project ? localAction(t('Project label…', "Projekt átnevezése…"), 'project-label', (trigger) => localFlows.edit(trigger, refreshLocal, {
+        action: 'rename-project', id: project.id, label: project.label,
+      }), 'small') : null,
+      hidden.length ? localAction(ui.showHiddenSessions ? t('Hide hidden sessions', "Rejtett munkamenetek elrejtése") : t('Show hidden sessions', "Rejtett munkamenetek megjelenítése"), 'show-hidden-sessions',
+        () => { ui.showHiddenSessions = !ui.showHiddenSessions; render(); }, 'small') : null) : null;
+  }
+
+  function sessionTools(run) {
+    const localFlows = local();
+    if (localFlows && run.kind === 'session') {
+      const manage = (name, key, action, attrs = {}, cls = '') => localAction(name, key, (trigger) =>
+        localFlows.edit(trigger, refreshLocal, { action, id: run.id, ...attrs }), cls);
+      return h('div', { class: 'local-actions session-tools' },
+        run.state === 'unavailable' ? localAction(t('Reconnect…', "Újracsatlakoztatás…"), 'local-reconnect', (trigger) =>
+          localFlows.connect(trigger, refreshLocal, run.id), 'primary') : null,
+        manage(t('Session label…', "Munkamenet átnevezése…"), 'session-label', 'rename-session', { label: run.label }),
+        manage(visibility(run.id) ? t('Show session', "Munkamenet megjelenítése") : t('Hide session…', "Munkamenet elrejtése…"), 'session-hide', 'hide-session', { hidden: !visibility(run.id) }),
+        manage(t('Remove registration…', "Csatlakoztatás törlése…"), 'session-remove', 'remove', {}, 'local-danger'));
+    }
+  }
+
+  function inlineView(state) {
+    ui.projectId = scope.projectId;
+    const s = scope.projectId ? projectScope(state, scope.projectId) : state;
+    const matches = (id) => !scope.runIds || scope.runIds.includes(id);
+    if (scope.page === 'decision') {
+      return reviewView({ ...s, reviews: s.reviews.filter(item => matches(item.run)) });
+    }
+    const hidden = s.runs.filter(run => run.kind === 'session' && visibility(run.id));
+    const selected = s.runs.find(run => run.id === scope.sessionId && run.kind === 'session');
+    const jobs = s.runs.filter(run => run.kind !== 'session' && matches(run.id));
+    return h('div', { class: 'atlas-launch' },
+      launch(s) ?? h('p', { class: 'sub', text: t('No launch profile configured.', 'Nincs beállított indítási profil.') }),
+      jobs.map(run => h('div', { class: 'sh' }, h('strong', { text: run.label }), runActions(run))),
+      projectTools(s, hidden),
+      selected ? sessionTools(selected) : null,
+      ui.showHiddenSessions ? hidden.map(run => h('div', { class: 'sh' },
+        h('strong', { text: run.label }), sessionTools(run))) : null);
+  }
+
   function overview(s) {
     const localFlows = local();
     const hidden = s.runs.filter((run) => run.kind === 'session' && visibility(run.id));
     if (localFlows && !ui.showHiddenSessions) {
       s = { ...s, runs: s.runs.filter((run) => !hidden.includes(run)) };
     }
-    const project = s.workspaces.find((item) => item.id === ui.projectId);
-    const manage = localFlows ? h('div', { class: 'local-actions sidebar-tools' },
-      project ? localAction(t('Project label…', "Projekt átnevezése…"), 'project-label', (trigger) => localFlows.edit(trigger, refreshLocal, {
-        action: 'rename-project', id: project.id, label: project.label,
-      }), 'small') : null,
-      hidden.length ? localAction(ui.showHiddenSessions ? t('Hide hidden sessions', "Rejtett munkamenetek elrejtése") : t('Show hidden sessions', "Rejtett munkamenetek megjelenítése"), 'show-hidden-sessions',
-        () => { ui.showHiddenSessions = !ui.showHiddenSessions; render(); }, 'small') : null) : null;
+    const manage = projectTools(s, hidden);
     if (!ui.runId || !s.runs.some((r) => r.id === ui.runId)) {
       const visible = showingCompleted() ? s.runs : s.runs.filter((r) => r.state !== 'completed');
       ui.runId = visible.find((r) => r.state.startsWith('running'))?.id ?? visible[0]?.id ?? s.runs[0]?.id ?? null;
@@ -813,7 +875,7 @@ export function mountPanel(root, transport) {
 
   function launch(s) {
     if (!s.profiles.length) return null;
-    const launchLabel = t('Launch', 'Indítás');
+    const launchLabel = atlas ? t('Launch profiles', 'Indítási profilok') : t('Launch', 'Indítás');
     const box = h('section', { class: 'launch', 'aria-label': launchLabel },
       h('div', { class: 'group' }, launchLabel, h('span', { class: 'group-aside', text: s.launchEnabled ? t('Enabled', 'Engedélyezve') : t('Off', 'Kikapcsolva') })));
     for (const profile of s.profiles) {
@@ -903,17 +965,8 @@ export function mountPanel(root, transport) {
           : run.startedAt ? `${clock(run.startedAt, dateLocale())} · ${ago(run.startedAt, hu, dateLocale())}` : unknown()),
         showSessionFacts ? fact(t('Last activity', 'Utolsó tevékenység'), activityTimestamp(run.lastActivityAt, false, dateLocale()) ?? unknown(t('not reported', 'nincs adat'))) : null),
     ];
-    const localFlows = local();
-    if (localFlows && run.kind === 'session') {
-      const manage = (name, key, action, attrs = {}, cls = '') => localAction(name, key, (trigger) =>
-        localFlows.edit(trigger, refreshLocal, { action, id: run.id, ...attrs }), cls);
-      parts.splice(1, 0, h('div', { class: 'local-actions session-tools' },
-        run.state === 'unavailable' ? localAction(t('Reconnect…', "Újracsatlakoztatás…"), 'local-reconnect', (trigger) =>
-          localFlows.connect(trigger, refreshLocal, run.id), 'primary') : null,
-        manage(t('Session label…', "Munkamenet átnevezése…"), 'session-label', 'rename-session', { label: run.label }),
-        manage(visibility(run.id) ? t('Show session', "Munkamenet megjelenítése") : t('Hide session…', "Munkamenet elrejtése…"), 'session-hide', 'hide-session', { hidden: !visibility(run.id) }),
-        manage(t('Remove registration…', "Csatlakoztatás törlése…"), 'session-remove', 'remove', {}, 'local-danger')));
-    }
+    const tools = sessionTools(run);
+    if (tools) parts.splice(1, 0, tools);
     if (run.errors.length) {
       const errors = run.errors;
       const notice = showSessionFacts && run.sourceMissing
@@ -1296,6 +1349,7 @@ export function mountPanel(root, transport) {
         h('button', { class: 'button', onclick: () => node.close() }, t('Cancel', "Megszakítás")),
         h('button', { class: `button ${danger ? 'danger' : 'primary'}`, onclick: async () => { node.close(); await onConfirm(); } }, confirm)));
     node.addEventListener('close', () => node.remove());
+    if (atlas) node.classList.add('atlas-confirm');
     document.body.append(node);
     node.showModal();
   }
@@ -1397,6 +1451,18 @@ export function mountPanel(root, transport) {
   if (browser) applyTheme(theme);
   render();
   return {
+    hasDraft: () => [...ui.drafts.values()].some(Boolean),
+    displayAtlas(next) {
+      if (JSON.stringify(scope) === JSON.stringify(next)) return;
+      scope = next;
+      ui.showHiddenSessions = false;
+      ui.reviewId = null;
+      ui.snapshot = null;
+      ui.signature = '';
+      requestId++;
+      render();
+      if (scope) void refresh({ force: true });
+    },
     start(initial = null) {
       if (initial) {
         ui.snapshot = initial;

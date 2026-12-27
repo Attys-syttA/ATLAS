@@ -1,12 +1,12 @@
 <img src="panel/atlas/ikonok/atlas.svg" width="84" alt="ATLAS">
 
-# ATLAS 2.2.11
+# ATLAS 2.2.12
 
 **Agent and Tool Launcher with Approvals and Supervision**
 
 ATLAS brings agent activity, approvals and conversations together in a local dashboard. Try the demo with sample data before connecting a project.
 
-**[Download ATLAS 2.2.11 for Windows x64 (EXE)](https://github.com/Attys-syttA/ATLAS/releases/download/v2.2.11/ATLAS-2.2.11-Setup-x64.exe)** · [Windows release notes](https://github.com/Attys-syttA/ATLAS/releases/tag/v2.2.11) · [Source archives](https://github.com/Attys-syttA/ATLAS/releases/tag/v2.2.11)
+**[Download ATLAS 2.2.12 for Windows x64 (EXE)](https://github.com/Attys-syttA/ATLAS/releases/download/v2.2.12/ATLAS-2.2.12-Setup-x64.exe)** · [Windows release notes](https://github.com/Attys-syttA/ATLAS/releases/tag/v2.2.12) · [Source archives](https://github.com/Attys-syttA/ATLAS/releases/tag/v2.2.12)
 
 ## Install on Windows
 
@@ -25,7 +25,7 @@ ATLAS brings agent activity, approvals and conversations together in a local das
 Open PowerShell in the folder containing the download and run this command. It only reads the file.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath '.\ATLAS-2.2.11-Setup-x64.exe'
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\ATLAS-2.2.12-Setup-x64.exe'
 ```
 
 Compare the result with the SHA-256 digest on the release page.
@@ -35,7 +35,7 @@ If the hash differs, do not run the file. A match confirms that the bytes agree 
 </details>
 
 1. Close any running copy of ATLAS. If you used the earlier test installer, uninstall it first.
-2. Open `ATLAS-2.2.11-Setup-x64.exe` and choose English or Hungarian. The desktop shortcut and the separate Codex chat launcher are optional.
+2. Open `ATLAS-2.2.12-Setup-x64.exe` and choose English or Hungarian. The desktop shortcut and the separate Codex chat launcher are optional.
 3. In **Start → ATLAS**, choose **ATLAS – Demo** to explore the dashboard or **ATLAS – Getting started** for the illustrated guide. Sending messages and starting tasks are disabled in the demo.
 4. Keep the console window open. Type **o** and press **Enter** to reopen the dashboard, or **q** and **Enter** to stop it.
 
@@ -44,7 +44,7 @@ To remove ATLAS, stop it and uninstall it from Windows Settings under **Apps**. 
 <details>
 <summary>Magyar telepítési útmutató és SmartScreen-figyelmeztetés</summary>
 
-**[Windows x64 telepítő letöltése](https://github.com/Attys-syttA/ATLAS/releases/download/v2.2.11/ATLAS-2.2.11-Setup-x64.exe)**
+**[Windows x64 telepítő letöltése](https://github.com/Attys-syttA/ATLAS/releases/download/v2.2.12/ATLAS-2.2.12-Setup-x64.exe)**
 
 **Az eredeti Codex on Crack (CoC) külön telepítése nem szükséges.** Az EXE telepíti az önálló panelt és a Node.js futtatókörnyezetet. A bemutató fiók nélkül is működik. Élő Codex-csevegéshez helyi Codex és csatlakoztatott szál kell.
 
@@ -67,9 +67,9 @@ Eltávolításhoz állítsd le a panelt, majd a Windows Gépház **Alkalmazások
 
 ## A tour of the dashboard
 
-Select the ATLAS logo or press F1 for illustrated help. Select a picture to enlarge it and press Esc to return. The Launch, Jobs, Inbox, Local work, Approvals, Agents and Permissions examples use sample data. For live reviews, open Controls in the registered dashboard.
+Select the ATLAS logo or press F1 for illustrated help. Select a picture to enlarge it and press Esc to return. The Launch, Jobs, Inbox, Local work, Approvals, Agents and Permissions examples use sample data. For live reviews, select **Approvals** in the registered dashboard.
 
-Az ATLAS-jelre kattintva vagy az F1 billentyűvel nyithatod meg a képes súgót. Kattints egy képre a nagyításhoz. Az Esc visszavisz a szöveghez. Az Indítás, Munkák, Postaláda, Helyi munka, Jóváhagyások, Ügynökök és Jogosultságok példái mintaadatokat mutatnak. Valódi felülvizsgálathoz a regisztrált panelen nyisd meg a Vezérlést.
+Az ATLAS-jelre kattintva vagy az F1 billentyűvel nyithatod meg a képes súgót. Kattints egy képre a nagyításhoz. Az Esc visszavisz a szöveghez. Az Indítás, Munkák, Postaláda, Helyi munka, Jóváhagyások, Ügynökök és Jogosultságok példái mintaadatokat mutatnak. A beküldött munkákat a regisztrált panel **Jóváhagyások** menüpontjában nézheted át.
 
 The demo uses sample data. Select a screenshot to enlarge it.
 
@@ -85,7 +85,7 @@ Use Node.js 24.15 or later. Extract the whole archive before starting the panel.
 
 | Windows | Other platforms | What opens |
 | --- | --- | --- |
-| `ATLAS.cmd` | `npm run atlas` | Live overview. Open **Controls** to connect local sessions, review work or launch a configured task with confirmation. |
+| `ATLAS.cmd` | `npm run atlas` | Live overview. Use **Connect session** in the toolbar, **Launch** for configured tasks and **Approvals** for reviews. |
 | `ATLAS-sajat.cmd` | `npm run atlas:workspace` | Temporary read-only profile. Select a folder and optionally one matching Codex log. |
 | `ATLAS-elozetes.cmd` | `npm run atlas:demo` | Eleven pages with synthetic data. Sending and launching are disabled. |
 
@@ -136,7 +136,7 @@ The commands below assume a source checkout or an extracted archive. For the Win
   If a request cannot be reconciled, its reservation stays in place. Check
   [current pricing](https://developers.openai.com/api/docs/pricing/) before use.
 
-The demo and temporary workspace cannot use live chat or Controls. The demo
+The demo and temporary workspace cannot send live messages, launch tasks or save decisions. The demo
 illustrates the separate mail, local model and companion services. These
 services and their private configuration are outside this distribution.
 
@@ -155,8 +155,8 @@ The [MIT license and copyright notice](LICENSE) from the original project
 are preserved. ATLAS is maintained separately from upstream. See the
 [source inventory](#sources-and-attribution).
 
-This source tree contains Core `2.2.11` and optional Panel
-`0.6.4`.
+This source tree contains Core `2.2.12` and optional Panel
+`0.6.5`.
 
 > Run subagents through Opus 5.5.
 
@@ -214,7 +214,7 @@ different served model, API route, retry, or fallback. See the
 
 ## See what is happening
 
-After using the Windows installer, open **Start → ATLAS → ATLAS 2.2.11**.
+After using the Windows installer, open **Start → ATLAS → ATLAS 2.2.12**.
 If you installed the Codex plug-in from source, you can create an optional
 [desktop shortcut](INSTALL-IN-CODEX.md#optional-windows-dashboard-shortcut).
 You can also open the panel at its localhost address. The browser dashboard

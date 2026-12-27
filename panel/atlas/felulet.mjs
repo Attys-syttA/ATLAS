@@ -40,14 +40,19 @@ export async function serve(port, handle, preview = false, controls = null, chat
     pending = { value: crypto.randomBytes(32).toString('hex'), expires: Date.now() + 30000 };
     return origin + '/#ticket=' + pending.value;
   }
+  // Only authenticated review images use local object URLs.
+  const responseHeaders = controls ? { ...headers,
+    'Content-Security-Policy': headers['Content-Security-Policy'].replace("img-src 'self';", "img-src 'self' blob:;"),
+  } : headers;
   const server = http.createServer(async (req, res) => {
     const send = (status, data, mime = 'application/json') => {
-      res.writeHead(status, { ...headers, 'Content-Type': mime + '; charset=utf-8' });
+      res.writeHead(status, { ...responseHeaders, 'Content-Type': mime + '; charset=utf-8' });
       res.end(data ?? '{}');
     };
-    if (controls && (req.url === '/control' || req.url.startsWith('/assets/') ||
+    // Old bookmarks open the same dashboard. The core only serves assets and API requests.
+    if (controls && req.url === '/control') req.url = '/';
+    if (controls && (req.url.startsWith('/assets/') ||
         (req.url.startsWith('/api/') && !chatPath(req.url) && !['/api/entry', '/api/atlas', '/api/posta/list', '/api/munkak/lista'].includes(req.url)))) {
-      if (req.url === '/control') req.url = '/';
       return controls(req, res);
     }
     const api = req.url.startsWith('/api/');

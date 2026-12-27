@@ -20,7 +20,7 @@ Az új fejezet szabályai az OLVASSEL.md „Súgó” részében vannak.
 
 Az ATLAS egy helyen mutatja a csatlakoztatott projektek állapotát, a feladatokat és a beszélgetéseket. Kattints a súgó bármelyik képére a nagyításhoz. Az Esc billentyűvel visszatérhetsz a szöveghez.
 
-> A képek mintaadatokat mutatnak. A bemutatóban nem indulnak programok, és az ügynökök nem kapnak üzenetet. A Saját mappa nézet csak olvas. A regisztrált panelen a Vezérlés gombbal kezelheted a csatlakoztatott munkát.
+> A képek mintaadatokat mutatnak. A bemutatóban nem indulnak programok, és az ügynökök nem kapnak üzenetet. A Saját mappa nézet csak olvas. A regisztrált panelen a felső sorban csatlakoztathatsz munkamenetet. A Codex-szál mezőben válthatsz a beszélgetések között.
 
 ![Az Áttekintés munka közben: a Codex az ötödik lépésnél tart, a Claude segít neki, a Postaládában két levél vár](attekintes)
 
@@ -110,7 +110,7 @@ Az ügynök az **atlas-panel** MCP-kiszolgálón keresztül jelezheti az állapo
 
 ## Indítás {#launch}
 
-> Ezt az oldalt a bemutatóban, mintaadatokkal nézheted meg. A nyilvános kiadásban itt nem végezhetsz éles műveletet. A helyi programokat külön indítsd el.
+> A regisztrált panelen válassz indítási profilt, nézd át az előnézetet és erősítsd meg az indítást. Ha a gomb inaktív, a profilnál láthatod az okát. Az alábbi helyi programindítás csak bemutató.
 
 ![A bemutató indítási listája mintaadatokkal](inditas)
 
@@ -287,7 +287,7 @@ Feldolgozható: txt, md, csv, tsv, log, json, docx, xlsx. PDF és régi doc vagy
 
 ## Jóváhagyások {#decision}
 
-> Ezt az oldalt a bemutatóban, mintaadatokkal nézheted meg. A nyilvános kiadásban itt nem végezhetsz éles műveletet. Valódi felülvizsgálathoz a regisztrált panelen nyisd meg a Vezérlést.
+> A regisztrált panelen itt választhatsz a beküldött munkák közül. Nézd át az anyagot, írj visszajelzést, vagy nyisd le a Jóváhagyási műveleteket a módosítás kéréséhez vagy a változat jóváhagyásához. Az alábbi példa mintaadatokat mutat.
 
 Itt válaszolsz a Codexnek anélkül, hogy megnyitnád a programját. Kétféle dolog jelenhet meg: kérdés munka közben, és jelentés egy kör végén.
 
@@ -469,6 +469,8 @@ A fekete ablakban ((o)), majd ((Enter)). Ha az új lap is a régi, állítsd le 
 - A gépeden futó modell a neki adott szöveget nem küldi el sehová.
 
 ## Újdonságok {#ujdonsagok}
+
+A 2.2.12-ben az Indítás és a Jóváhagyások a panelen belül érhetők el. A kiválasztott repó és beszélgetés megmarad.
 
 A 2.2.11-es biztonsági frissítésben az ikonok csak a panel saját rajzai közül választhatók. A súgó olvasásakor a megjegyzések két oldalán lévő szavak külön maradnak.
 

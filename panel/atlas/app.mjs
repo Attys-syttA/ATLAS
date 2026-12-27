@@ -16,7 +16,7 @@ const params = new URLSearchParams(location.hash.slice(1));
 let token = params.get('token');
 const initialPage = params.get('page');
 params.delete('token');
-history.replaceState(null, '', location.pathname);
+history.replaceState(null, '', location.pathname === '/control' ? '/' : location.pathname);
 if (!token && params.has('ticket')) {
   try {
     const reply = await fetch('/api/entry', { method: 'POST', credentials: 'omit', redirect: 'error',
@@ -39,12 +39,29 @@ const choices = {
 const preview = document.documentElement.hasAttribute('data-preview');
 const workspace = preview && document.documentElement.hasAttribute('data-workspace');
 const registered = document.documentElement.hasAttribute('data-registered');
+const actions = el('section', 'pane kis');
+const controller = registered && token
+  ? (await import('/assets/http-entry.mjs')).atlasControls(actions, token, async id => {
+    await refresh();
+    if (id && all.runs.some(run => run.id === id && run.agent === 'Codex')) {
+      repoId = '';
+      selectSession(id);
+      selectors();
+      show('home');
+    }
+  }) : null;
+if (controller) {
+  const connect = el('button', 'btn', tr('Munkamenet csatlakoztatása'));
+  connect.id = 'connect-session';
+  connect.onclick = () => controller.connect(connect);
+  $('language').before(connect);
+}
 const offline = page => registered
-  ? ['work', 'posta', 'launch', 'local', 'agents', 'rights', 'decision'].includes(page)
+  ? ['work', 'posta', 'local', 'agents', 'rights'].includes(page)
   : workspace && ['launch', 'chat', 'local', 'agents', 'rights', 'decision'].includes(page);
 const look = preview ? { ...defaults, pal: 'petrol', accent: 'a3', icons: 'line', bg: 'szerver', str: 90, box: 19 } : { ...defaults };
 if (preview) {
-  document.title = registered ? 'ATLAS 2.2.11' : workspace ? tr('ATLAS 2.2.11 · Saját mappa') : tr('ATLAS 2.2.11 · Kétnyelvű előnézet');
+  document.title = registered ? 'ATLAS 2.2.12' : workspace ? tr('ATLAS 2.2.12 · Saját mappa') : tr('ATLAS 2.2.12 · Kétnyelvű előnézet');
   const version = document.querySelector('.brand small');
   if (version && !registered) version.textContent = version.textContent.split(' · ')[0] + ' · ' + tr('Előnézet');
   // Translate only static shell text, before user content enters the DOM.
@@ -56,14 +73,6 @@ if (preview) {
     element.setAttribute('aria-label', tr(element.getAttribute('aria-label')));
   }
   const toggle = $('language');
-  if (registered && token) {
-    const open = el('button', 'btn', tr('Vezérlés'));
-    open.id = 'controls';
-    open.onclick = () => {
-      if (token) location.assign('/control#' + new URLSearchParams({ token, lang: document.documentElement.lang }));
-    };
-    toggle.before(open);
-  }
   const next = document.documentElement.lang === 'en' ? 'hu' : 'en';
   toggle.hidden = !token;
   toggle.lang = next;
@@ -72,13 +81,13 @@ if (preview) {
   toggle.title = toggle.getAttribute('aria-label');
   const edited = new Set();
   document.addEventListener('input', ({ target }) => {
-    if (target.matches('textarea, input[type=text]')) {
+    if (target.matches('textarea, input[type=text]') && !target.closest('.atlas-actions, .local-session-dialog')) {
       if (target.value) edited.add(target); else edited.delete(target);
     }
   });
   toggle.onclick = () => {
     if (!token) return;
-    if ([...edited, ...document.querySelectorAll('textarea')].some(node => node.value)
+    if (controller?.hasDraft() || [...edited, ...document.querySelectorAll('textarea')].some(node => node.value)
       || document.querySelector('.csatolmanyok:not([hidden]),input[type=file]:not([hidden])')) {
       alert(tr('A nyelvváltás előtt mentsd vagy töröld a piszkozatot és a csatolmányokat.'));
       return;
@@ -269,18 +278,24 @@ function reset() {
 }
 // These two pages keep their own elements. A project refresh must not rebuild a letter being written.
 function own(content) {
+  if (registered && ['launch', 'decision'].includes(state.page)) {
+    const projectId = repoId ? repos.find(repo => repoId === 'repo:' + repo.name)?.id
+      : sessionId ? projects.find(project => project.runs.some(run => run.id === sessionId))?.id : null;
+    if (!controller || state.stale || (repoId || sessionId) && !projectId) {
+      controller?.display(null);
+      $('view').replaceChildren(el('section', 'pane', el('p', 'warning', tr('Nincs friss adat'))));
+      return [];
+    }
+    if (!actions.isConnected) $('view').replaceChildren(actions);
+    controller.display({ page: state.page, title: names[state.page], projectId, sessionId,
+      runIds: sessionId ? content.runs.map(run => run.id) : null });
+    return events(content.runs, state.own);
+  }
+  controller?.display(null);
   if (offline(state.page)) {
     if (registered) {
-      const connected = ['launch', 'decision'].includes(state.page);
-      const section = el('section', 'pane', el('h2', '', names[state.page]),
-        el('p', '', connected ? tr('Az indítás és a jóváhagyás a Vezérlésben érhető el.') :
-          tr('Ehhez az oldalhoz nincs csatlakoztatott szolgáltatás.')));
-      if (connected && $('controls')) {
-        const button = el('button', 'btn', tr('Vezérlés'));
-        button.onclick = () => $('controls').click();
-        section.append(button);
-      }
-      $('view').replaceChildren(section);
+      $('view').replaceChildren(el('section', 'pane', el('h2', '', names[state.page]),
+        el('p', '', tr('Ehhez az oldalhoz nincs csatlakoztatott szolgáltatás.'))));
       return [];
     }
     $('view').replaceChildren(el('section', 'pane', el('h2', '', names[state.page]),
@@ -336,7 +351,7 @@ function draw(fresh = false) {
   if (!projects.length && !pages[state.page]) $('view').replaceChildren(el('p', 'runs', tr('Nincs megjeleníthető Codex-munka.')));
   if (registered && state.page === 'home' && !projects.length && !state.stale) {
     $('view').replaceChildren(el('section', 'pane', el('h2', '', tr('Munkamenet csatlakoztatása')),
-      el('p', '', tr('A Vezérlés gombbal választhatsz ki egy helyi Codex-munkamenetet.'))));
+      el('p', '', tr('A Munkamenet csatlakoztatása gombbal választhatsz helyi Codex-beszélgetést.'))));
   }
   if (!registered && workspace && state.page === 'home' && repos.length) {
     $('view').prepend(el('section', 'pane kis', el('h2', '', repos[0].name),
@@ -434,6 +449,7 @@ async function refresh() {
     if ([401, 403].includes(response.status)) {
       const { reason = 'unexpected' } = await response.json().catch(() => ({}));
       if (current !== generation) return;
+      state.stale = true;
       projects = [];
       reports = null;
       all = whole(projects);
@@ -469,10 +485,12 @@ async function refresh() {
     const gone = lost || !has(threadGroups(all, repoId, clock), sessionId), removed = first || gone;
     if (gone) selectSession('');
     if (removed) reset();
+    const mounted = actions.isConnected;
     if (changed) { selectors(); draw(removed); }
+    if (mounted && actions.isConnected) void controller.refresh();
     if (!workspace && state.page === 'log') void admin.load();
     tick($('view'));
-    message((gone ? tr('A kijelölés megszűnt. ') : '') + (registered ? tr('ATLAS 2.2.11 · Frissítve ') : workspace ? tr('ATLAS 2.2.11 · Saját mappa · Csak olvasás · ') : preview ? tr('ATLAS 2.2.11 · Plus mag · Mintaadatok · Küldés és indítás kikapcsolva · ') : tr('Projektadatok: csak olvasás · Frissítve ')) + last +
+    message((gone ? tr('A kijelölés megszűnt. ') : '') + (registered ? tr('ATLAS 2.2.12 · Frissítve ') : workspace ? tr('ATLAS 2.2.12 · Saját mappa · Csak olvasás · ') : preview ? tr('ATLAS 2.2.12 · Plus mag · Mintaadatok · Küldés és indítás kikapcsolva · ') : tr('Projektadatok: csak olvasás · Frissítve ')) + last +
       (Array.isArray(result.notes) ? result.notes : []).filter(n => n.kind === 'skipped').map(n => tr(' · Kimaradt, mert nem olvasható: ') + n.label).join(''));
   } catch {
     if (current !== generation) return;

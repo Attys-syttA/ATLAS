@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.12
+
+- Launch configured tasks and review submissions directly from the ATLAS sidebar. The dashboard keeps your project, thread and appearance settings.
+- Connect sessions from the toolbar. A single newly connected conversation is selected automatically.
+
 ## 2.2.11
 
 - Restrict navigation and agent icons to symbols in the local SVG sprite.

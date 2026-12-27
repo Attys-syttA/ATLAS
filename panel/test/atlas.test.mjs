@@ -24,7 +24,7 @@ function request(web, route, { token = web.token, method = 'GET', language = 'en
   } });
 }
 
-test('live ATLAS and Controls use the same registered projects, without sample data', async t => {
+test('live ATLAS and legacy bookmarks open the same dashboard without sample data', async t => {
   const root = folder(t);
   const dir = path.join(root, 'work');
   const config = path.join(root, 'panel.json');
@@ -37,7 +37,7 @@ test('live ATLAS and Controls use the same registered projects, without sample d
   const web = await registered(config);
   t.after(web.close);
   assert.match(await (await request(web, '/')).text(), /data-registered/);
-  assert.match(await (await request(web, '/control')).text(), /ATLAS/);
+  assert.match(await (await request(web, '/control')).text(), /data-registered/);
   for (const route of ['/api/atlas', '/api/state']) {
     assert.equal((await request(web, route, { token: 'wrong' })).status, 401);
   }

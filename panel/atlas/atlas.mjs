@@ -37,7 +37,7 @@ export async function registered(configPath = defaultConfigPath(), { openai = nu
       while (used.has(name)) name += ' · ' + id;
       used.add(name);
       for (const run of runs) run.repos = [{ name, home: true }];
-      return { name };
+      return { id, name };
     });
     return { projects, reports: [], repos };
   }
@@ -83,7 +83,7 @@ if (import.meta.main) {
         if (!response.ok || !Array.isArray((await response.json()).projects)) throw Error('Check failed');
         console.log('ATLAS · OK');
       } finally { await web.close(); }
-    } else interact(web, 'ATLAS 2.2.11 · Vezérlőpult / Control Panel', values.headless);
+    } else interact(web, 'ATLAS 2.2.12 · Vezérlőpult / Control Panel', values.headless);
   } catch {
     console.error('Ellenőrizd a panel beállításait. / Check the panel configuration. For API mode check the local budget and key.');
     process.exitCode = 1;

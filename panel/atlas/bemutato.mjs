@@ -122,6 +122,6 @@ if (import.meta.main) {
       console.log('ATLAS + Plus OK', core.runs.length, core.reviews.length);
     } finally { await web.close(); }
   } else {
-    interact(web, 'ATLAS 2.2.11 · Kétnyelvű előnézet / Bilingual preview', process.argv.includes('--headless'));
+    interact(web, 'ATLAS 2.2.12 · Kétnyelvű előnézet / Bilingual preview', process.argv.includes('--headless'));
   }
 }
