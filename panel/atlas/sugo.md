@@ -470,6 +470,8 @@ A fekete ablakban ((o)), majd ((Enter)). Ha az új lap is a régi, állítsd le 
 
 ## Újdonságok {#ujdonsagok}
 
+A 2.2.11-es biztonsági frissítésben az ikonok csak a panel saját rajzai közül választhatók. A súgó olvasásakor a megjegyzések két oldalán lévő szavak külön maradnak.
+
 A 2.2.10-es kiadásban a munkaterv a rendelkezésére álló helyhez igazodik. A mentett beszélgetéseknél a cím került előre. A súgó képeit mindkét nyelven kinagyíthatod.
 
 ### 2026. december 27.

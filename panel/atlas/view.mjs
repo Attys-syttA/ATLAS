@@ -40,6 +40,20 @@ export function el(tag, cls, ...children) {
   node.append(...children.flat().filter(c => c !== undefined && c !== null && c !== false));
   return node;
 }
+// Build fragment identifiers only from local sprite keys. Runtime values select entries.
+const navSymbols = new Map(['line', 'cut', 'solid', 'pixel'].map(set => {
+  const symbols = new Map(Object.keys(names).map(key => [key, '#at-' + set + '-' + key]));
+  symbols.set('logo', set === 'pixel' ? '#at-pixel-logo' : '#at-line-logo');
+  return [set, symbols];
+}));
+export function navSymbol(set, name) {
+  const symbols = navSymbols.get(set) ?? navSymbols.get('line');
+  return symbols.get(name) ?? symbols.get('logo');
+}
+const agentSymbols = new Map(agents.map(agent => [agent.toLowerCase(), '#ik-' + agent.toLowerCase()]));
+export function agentSymbol(agent) {
+  return agentSymbols.get(agent?.toLowerCase()) ?? null;
+}
 export function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   const use = document.createElementNS(svg.namespaceURI, 'use');
@@ -51,9 +65,11 @@ export function icon(name) {
 }
 export function logo(agent, on, model) {
   if (agent === 'Ollama') return face({ kind: 'ollama', model }, on);
-  const id = agent.toLowerCase();
+  const symbol = agentSymbol(agent);
+  const id = symbol ? symbol.slice(4) : 'unknown';
   const shape = icon('');
-  shape.firstChild.setAttribute('href', '#ik-' + id);
+  if (symbol) shape.firstChild.setAttribute('href', symbol);
+  else shape.firstChild.removeAttribute('href');
   shape.setAttribute('viewBox', '0 0 24 24');
   shape.setAttribute('class', 'm');
   return el('span', 'ai ai-' + id + (on ? ' on' : ''), shape, el('i', 'c'));

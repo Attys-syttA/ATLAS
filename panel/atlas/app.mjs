@@ -1,5 +1,5 @@
 import { tr, uiLocale, statusText } from './allapot.mjs';
-import { panelFetch, el, icon, names, render, journal, events, status, errorText, idText } from './view.mjs';
+import { panelFetch, el, icon, navSymbol, names, render, journal, events, status, errorText, idText } from './view.mjs';
 import { statusWindow } from './csatolas.mjs';
 import { mailbox } from './mail.mjs';
 import { chatroom } from './cseveges.mjs';
@@ -44,7 +44,7 @@ const offline = page => registered
   : workspace && ['launch', 'chat', 'local', 'agents', 'rights', 'decision'].includes(page);
 const look = preview ? { ...defaults, pal: 'petrol', accent: 'a3', icons: 'line', bg: 'szerver', str: 90, box: 19 } : { ...defaults };
 if (preview) {
-  document.title = registered ? 'ATLAS 2.2.10' : workspace ? tr('ATLAS 2.2.10 · Saját mappa') : tr('ATLAS 2.2.10 · Kétnyelvű előnézet');
+  document.title = registered ? 'ATLAS 2.2.11' : workspace ? tr('ATLAS 2.2.11 · Saját mappa') : tr('ATLAS 2.2.11 · Kétnyelvű előnézet');
   const version = document.querySelector('.brand small');
   if (version && !registered) version.textContent = version.textContent.split(' · ')[0] + ' · ' + tr('Előnézet');
   // Translate only static shell text, before user content enters the DOM.
@@ -101,7 +101,7 @@ function dressNav() {
   document.documentElement.dataset.set = set;
   for (const use of document.querySelectorAll('.at use')) {
     const { name } = use.dataset;
-    use.setAttribute('href', '#at-' + (name === 'logo' && set !== 'pixel' ? 'line' : set) + '-' + name);
+    use.setAttribute('href', navSymbol(set, name));
   }
 }
 function navIcon(name) {
@@ -472,7 +472,7 @@ async function refresh() {
     if (changed) { selectors(); draw(removed); }
     if (!workspace && state.page === 'log') void admin.load();
     tick($('view'));
-    message((gone ? tr('A kijelölés megszűnt. ') : '') + (registered ? tr('ATLAS 2.2.10 · Frissítve ') : workspace ? tr('ATLAS 2.2.10 · Saját mappa · Csak olvasás · ') : preview ? tr('ATLAS 2.2.10 · Plus mag · Mintaadatok · Küldés és indítás kikapcsolva · ') : tr('Projektadatok: csak olvasás · Frissítve ')) + last +
+    message((gone ? tr('A kijelölés megszűnt. ') : '') + (registered ? tr('ATLAS 2.2.11 · Frissítve ') : workspace ? tr('ATLAS 2.2.11 · Saját mappa · Csak olvasás · ') : preview ? tr('ATLAS 2.2.11 · Plus mag · Mintaadatok · Küldés és indítás kikapcsolva · ') : tr('Projektadatok: csak olvasás · Frissítve ')) + last +
       (Array.isArray(result.notes) ? result.notes : []).filter(n => n.kind === 'skipped').map(n => tr(' · Kimaradt, mert nem olvasható: ') + n.label).join(''));
   } catch {
     if (current !== generation) return;

@@ -1,15 +1,32 @@
-import { el } from './view.mjs';
+import { el, navSymbol } from './view.mjs';
 
 // The help of the panel. The words are in sugo.md and are read again at every opening. The pages, icons, options and the
 // version come from the panel itself, so a new page or option appears here without touching this file.
 
 const inlineMark = /\[\[(.+?)\]\]|\(\((.+?)\)\)|\*\*(.+?)\*\*|`(.+?)`|\[([^\]]+)\]\(#([\w-]+)\)|\{\{(.+?)\}\}/g;
+// Comments are guide syntax, not an HTML filter. Render the remaining text as text nodes.
+function guideText(text) {
+  const parts = [];
+  let from = 0;
+  for (;;) {
+    const start = text.indexOf('<!--', from);
+    if (start < 0) { parts.push(text.slice(from)); break; }
+    parts.push(text.slice(from, start));
+    const end = text.indexOf('-->', start + 4);
+    // An unfinished comment is literal text, never discard subsequent sections.
+    if (end < 0) { parts.push(text.slice(start)); break; }
+    // Keep words and Markdown delimiters on opposite sides separate.
+    parts.push(text.slice(start, end).includes('\n') ? '\n' : ' ');
+    from = end + 3;
+  }
+  return parts.join('');
+}
 // Pure text in, plain objects out. The test reads the same structure.
 export function parse(text) {
   const groups = [];
   let section, block;
   const add = b => { block = b; section?.blocks.push(b); };
-  for (const raw of text.replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/)) {
+  for (const raw of guideText(text).split(/\r?\n/)) {
     const line = raw.trim();
     let m;
     if (!line) { block = null; continue; }
@@ -30,11 +47,12 @@ export function parse(text) {
 }
 // Every marked part of a text: labels of the panel, links and live values.
 export function marks(text) {
+  const source = guideText(text);
   const found = { labels: [], links: [], live: [], pictures: [] };
-  for (const [, label, , , , , link, live] of text.replace(/<!--[\s\S]*?-->/g, '').matchAll(inlineMark)) {
+  for (const [, label, , , , , link, live] of source.matchAll(inlineMark)) {
     if (label) found.labels.push(label); if (link) found.links.push(link); if (live) found.live.push(live);
   }
-  for (const [, name] of text.replace(/<!--[\s\S]*?-->/g, '').matchAll(/^!\[.+\]\(([a-z-]+)\)$/gm)) found.pictures.push(name);
+  for (const [, name] of source.matchAll(/^[ \t]*!\[.+\]\(([a-z-]+)\)[ \t]*$/gm)) found.pictures.push(name);
   return found;
 }
 export const liveNames = ['oldalak', 'választék', 'csúszka', 'verzió', 'név'];
@@ -52,8 +70,9 @@ function help() {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), use = document.createElementNS(svg.namespaceURI, 'use');
     // The menu changes the icon set of every .at image, so these follow it too.
     // A page without a drawing in the present set gets the sign of ATLAS.
-    if (!document.getElementById('at-' + (root.dataset.set ?? 'line') + '-' + name)) name = 'logo';
-    use.dataset.name = name; use.setAttribute('href', '#at-' + (name === 'logo' && root.dataset.set !== 'pixel' ? 'line' : root.dataset.set ?? 'line') + '-' + name);
+    if (!document.getElementById(navSymbol(root.dataset.set, name).slice(1))) name = 'logo';
+    use.dataset.name = name;
+    use.setAttribute('href', navSymbol(root.dataset.set, name));
     svg.setAttribute('class', 'at'); svg.setAttribute('aria-hidden', 'true'); svg.append(use);
     return svg;
   }

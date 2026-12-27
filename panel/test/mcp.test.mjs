@@ -263,3 +263,12 @@ test('live MCP session registration becomes visible without replacing its contro
  const after=(await client.callTool({name:'crack_panel',arguments:{}})).structuredContent.snapshot;
  assert.equal(after.session,before.session);assert.ok(after.runs.some(r=>r.id==='host'));assert.deepEqual(after.profiles,before.profiles);
 });
+
+test('browser app keeps interpreter mode and excludes the optional Zod compiler', () => {
+  const html = fs.readFileSync(path.join(PLUGIN_ROOT, 'server/app.html'), 'utf8');
+  const entry = fs.readFileSync(new URL('../src/ui/mcp-entry.mjs', import.meta.url), 'utf8');
+  assert.equal(entry.match(/^import .+$/m)?.[0], "import './zod-jitless.mjs';");
+  assert.match(html, /jitless:(?:!0|true)/);
+  assert.match(html, /Zod JIT disabled in the panel/);
+  assert.doesNotMatch(html, /Object\.keys\(this\.closed\)|Object\.values\(this\.closed\)/);
+});

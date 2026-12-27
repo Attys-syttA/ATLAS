@@ -10,6 +10,7 @@
 //   server/ui/*       localhost fallback assets, copied from src/ui
 // Dependencies come from the pinned lockfile (`npm ci`). Output is deterministic.
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -112,10 +113,31 @@ export async function buildAll({ out = OUT } = {}) {
   // esbuild keeps each entry's own shebang, so the banners add none.
 
   const banner = fs.readFileSync(path.join(ROOT, 'src/ui/icon.svg')).toString('base64');
+  // The SDK uses Zod's interpreter (see zod-jitless.mjs). Exclude its optional
+  // compiler only in the browser app. Review the adapter on dependency changes.
+  let compilerExcluded = false;
+  const interpreterOnly = {
+    name: 'zod-interpreter-only',
+    setup(builder) {
+      builder.onLoad({ filter: /[\\/]zod[\\/]v4[\\/]core[\\/]doc\.js$/ }, ({ path: file }) => {
+        const hash = createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+        if (hash !== 'be4c1b1a1ad247cc70f360a572060edd7e0cea24252c3a319f33d247899c5643') {
+          throw new Error('Review the browser adapter for the new Zod compiler');
+        }
+        compilerExcluded = true;
+        return { loader: 'js', contents: 'export class Doc { constructor() { throw new Error("Zod JIT disabled in the panel"); } }' };
+      });
+    },
+  };
   const app = await build({
+    plugins: [interpreterOnly],
     entryPoints: ['src/ui/mcp-entry.mjs'], define: { __PANEL_BRAND_DATA__: JSON.stringify('data:image/svg+xml;base64,' + banner) }, bundle: true, write: false, format: 'iife', platform: 'browser',
     target: 'es2022', minify: true, legalComments: 'none', charset: 'utf8', logLevel: 'warning', absWorkingDir: ROOT, metafile: true,
   });
+  const compilers = Object.keys(app.metafile.inputs).filter(file => /(?:^|\/)zod\/v4\/core\/doc\.[cm]?js$/.test(file));
+  if (!compilerExcluded || compilers.length !== 1 || compilers[0] !== 'node_modules/zod/v4/core/doc.js') {
+    throw new Error('Unexpected Zod compiler layout in the browser app');
+  }
   const script = app.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
   const sdkStylesheet = 'node_modules/@openai/mcp-extensions/styles.css';
   const sdkStyles = fs.readFileSync(path.join(ROOT, sdkStylesheet), 'utf8');

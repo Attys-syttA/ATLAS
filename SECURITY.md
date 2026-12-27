@@ -82,18 +82,18 @@ disables automatic Zod runtime code generation before the SDK initializes
 its validation schemas. This is a defense-in-depth measure. It is
 enabled automatically and requires no user configuration.
 
-The browser bundle retains the Zod compiler as part of the SDK dependency
-bundle. The early setting selects the interpreter for the automatic
-object-schema validation path while preserving the SDK and its schema
-APIs. A static CodeQL scan may still flag the bundled code-generation
-implementation because it remains present in the shipped JavaScript.
+As of Panel 0.6.4, the browser build omits the optional Zod 4.6.7
+compiler. Only the MCP browser entry uses a guard that throws if the
+compiler is requested. The build checks the input module against its
+reviewed digest and stops if the module changes or is no longer loaded.
+The SDK still validates messages with its interpreter.
 
 The reviewed MCP paths use fixed SDK or application schemas. Incoming
 messages and tool results supply values that those schemas validate.
 The review did not establish an exploitable CoC+ vulnerability through
 those paths.
 
-In a controlled test with a synthetic MCP host, the original bundle
+In the earlier Panel 0.6.1 test with a synthetic MCP host, the original bundle
 and a same-source control without the early setting each made 15
 dynamic function calls during initialization and refresh. The updated
 bundle made zero. It also connected and refreshed in a sandboxed Chrome

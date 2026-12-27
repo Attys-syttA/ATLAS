@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.11
+
+- Restrict navigation and agent icons to symbols in the local SVG sprite.
+- Read help comments consistently without joining text across a comment.
+- Omit the optional Zod compiler from the Panel 0.6.4 browser app. Server validation is unchanged.
+
 ## 2.2.10
 
 - Enlarge illustrations in English and Hungarian help. The guide identifies demo-only pages, the two optional Codex plugins and the steps for switching from CoC.

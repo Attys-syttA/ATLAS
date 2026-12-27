@@ -454,6 +454,8 @@ In the black window, type ((o)), then ((Enter)). If the new tab also shows the o
 
 ## What's new {#ujdonsagok}
 
+The 2.2.11 security update restricts icons to the local set. Words on either side of a help comment stay separate.
+
 In 2.2.10 the plan fits its available space. Saved conversations show the title first. Pictures in both languages can be enlarged.
 
 ### 27 December 2026

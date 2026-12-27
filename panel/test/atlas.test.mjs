@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { navSymbol, agentSymbol, agents as spriteAgents, names as pages } from '../atlas/view.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -152,4 +153,38 @@ test('illustrated help covers public modes and ships complete image pairs', asyn
   }
   assert.deepEqual(publicFiles().filter(f => f.startsWith('sugo-kepek/')).sort(), files.sort());
   assert.equal((await request(web, '/sugo-kepek/unknown.hu.webp')).status, 404);
+});
+
+test('guide comments preserve boundaries and hide annotations from both readers', () => {
+  const guide = '# Súgó\r\n## Help {#home}\r\nA<!-- note -->B\r\n<!-- [[hidden]]\n{{hidden}} -->\n'
+    + '[[Menü]]<!-- one --><!-- two -->[Help](#home) {{verzió}}\n<!-- unfinished\n## Next {#next}';
+  assert.equal(parse(guide)[0].sections[0].blocks[0].text, 'A B');
+  assert.equal(parse(guide)[0].sections[1].id, 'next');
+  const found = marks(guide);
+  assert.deepEqual(found.labels, ['Menü']);
+  assert.deepEqual(found.links, ['home']);
+  assert.deepEqual(found.live, ['verzió']);
+  assert.deepEqual(marks('[<!-- split -->[label]]').labels, []);
+  assert.deepEqual(parse('<!-- comment -->'), []);
+  assert.deepEqual(marks('<!--\n![skip](chat)\n-->\n![show](home)<!-- note -->').pictures, ['home']);
+});
+
+test('each theme resolves to local SVG symbols and unknown keys have fixed fallbacks', () => {
+  const html = fs.readFileSync(new URL('../atlas/index.html', import.meta.url), 'utf8');
+  for (const set of ['line', 'cut', 'solid', 'pixel']) {
+    for (const page of [...Object.keys(pages), 'logo']) {
+      const expected = '#at-' + (page === 'logo' && set !== 'pixel' ? 'line' : set) + '-' + page;
+      assert.equal(navSymbol(set, page), expected);
+      assert.ok(html.includes('id="' + expected.slice(1) + '"'), expected);
+    }
+  }
+  assert.equal(navSymbol('unknown', 'home'), '#at-line-home');
+  assert.equal(navSymbol('pixel', 'constructor'), '#at-pixel-logo');
+  const spriteIds = [...html.matchAll(/id="(ik-[^"]+)"/g)].map(m => '#' + m[1]);
+  assert.deepEqual(spriteIds.sort(), spriteAgents.map(agentSymbol).sort());
+  for (const agent of spriteAgents) {
+    assert.equal(agentSymbol(agent), '#ik-' + agent.toLowerCase());
+    assert.ok(html.includes('id="' + agentSymbol(agent).slice(1) + '"'));
+  }
+  assert.equal(agentSymbol('other'), null);
 });
