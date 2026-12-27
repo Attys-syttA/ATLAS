@@ -20,6 +20,7 @@ export function parse(text) {
     else if (block?.kind === 'q') block.body.push(line);
     else if ((m = /^>(!?)\s*(.+)$/.exec(line))) block?.kind === (m[1] ? 'warn' : 'note') ? block.text += ' ' + m[2] : add({ kind: m[1] ? 'warn' : 'note', text: m[2] });
     else if ((m = /^(?:(-)|\d+\.) (.+)$/.exec(line))) { const kind = m[1] ? 'ul' : 'ol'; if (block?.kind !== kind) add({ kind, items: [] }); block.items.push(m[2]); }
+    else if ((m = /^!\[(.+)\]\(([a-z-]+)\)$/.exec(line))) { add({ kind: 'fig', text: m[1], name: m[2] }); block = null; }
     else if (/^\|.*\|$/.test(line)) { if (block?.kind !== 'table') add({ kind: 'table', rows: [] }); block.rows.push(line.slice(1, -1).split('|').map(c => c.trim())); }
     else if ((m = /^\{\{(.+)\}\}$/.exec(line))) { add({ kind: 'live', name: m[1] }); block = null; }
     else if (block?.kind === 'p') block.text += ' ' + line;
@@ -29,10 +30,11 @@ export function parse(text) {
 }
 // Every marked part of a text: labels of the panel, links and live values.
 export function marks(text) {
-  const found = { labels: [], links: [], live: [] };
+  const found = { labels: [], links: [], live: [], pictures: [] };
   for (const [, label, , , , , link, live] of text.replace(/<!--[\s\S]*?-->/g, '').matchAll(inlineMark)) {
     if (label) found.labels.push(label); if (link) found.links.push(link); if (live) found.live.push(live);
   }
+  for (const [, name] of text.replace(/<!--[\s\S]*?-->/g, '').matchAll(/^!\[.+\]\(([a-z-]+)\)$/gm)) found.pictures.push(name);
   return found;
 }
 export const liveNames = ['oldalak', 'választék', 'csúszka', 'verzió', 'név'];
@@ -41,7 +43,7 @@ export const plain = s => [...s].map(c => { const p = c.normalize('NFD')[0].toLo
 
 function help() {
   const root = document.documentElement, $ = s => document.querySelector(s), seenKey = 'atlas.public.sugo.v1';
-  let english = false, request = 0, headings = new Map();
+  let english = false, request = 0, headings = new Map(), pictures = {};
   const pickText = (hu, en) => english ? en : hu;
   const langKey = seenKey + '.language.' + root.lang;
   const pageButton = id => $('#nav button[data-page="' + CSS.escape(id) + '"]');
@@ -81,18 +83,42 @@ function help() {
     }
     return [...out, text.slice(at)].filter(Boolean);
   }
+  // A picture of the panel in the language of the help. Its size is known beforehand, so the text does not jump while it loads.
+  // Pictures without an entry in sugo-kepek.json are left out, the sentences are whole without them.
+  function figure({ name, text }) {
+    const sizes = Object.hasOwn(pictures, name) && pictures[name], lang = english && sizes?.en ? 'en' : 'hu', size = sizes?.[lang];
+    if (!size) return null;
+    const image = () => Object.assign(el('img'), { width: size[0], height: size[1], src: '/sugo-kepek/' + name + '.' + lang + '.webp', alt: '', decoding: 'async' });
+    const small = image(), open = button([small, el('span', 'sugo-rejtett', pickText('Nagyítás: ', 'Enlarge: ') + text)], () => {
+      const near = el('dialog', 'sugo-kep-nagy', el('figure', '', image(), el('figcaption', '', text)), button(pickText('Bezárás', 'Close'), () => near.close(), 'btn pri'));
+      near.lang = box.lang; near.setAttribute('aria-label', text);
+      near.onclick = e => { if (e.target.localName !== 'button') near.close(); };
+      near.onclose = () => { near.remove(); open.focus({ preventScroll: true }); };
+      document.body.append(near); near.showModal();
+    }, 'sugo-kep-gomb'), shape = el('figure', 'sugo-kep', open, el('figcaption', 'sub', text));
+    small.loading = 'lazy'; small.onerror = () => shape.remove();
+    return shape;
+  }
   const shapes = {
+    fig: figure,
     h: b => el('h4', '', inline(b.text)), p: b => el('p', '', inline(b.text)), note: b => el('p', 'sugo-jegyzet', inline(b.text)), warn: b => el('p', 'sugo-jegyzet figyelj', inline(b.text)),
     ul: b => el('ul', '', b.items.map(t => el('li', '', inline(t)))), ol: b => el('ol', '', b.items.map(t => el('li', '', inline(t)))),
     q: b => el('details', '', el('summary', '', inline(b.text)), el('p', '', inline(b.body.join(' ')))), live: b => value(b.name),
     table: ({ rows: [head, ...rows] }) => el('div', 'sugo-tabla', el('table', '', el('thead', '', el('tr', '', head.map(c => el('th', '', inline(c))))), el('tbody', '', rows.map(r => el('tr', '', r.map(c => el('td', '', inline(c))))))))
   };
   const box = el('dialog', 'sugo'), title = el('h2'), search = el('input'), nav = el('nav', 'sugo-tartalom'), pick = el('select'), text = el('div', 'sugo-szoveg'), none = el('p', 'sub'), fail = el('p', 'note bad');
-  const print = button('', () => {
+  const print = button('', async () => {
     const all = [...text.querySelectorAll('details')], open = all.map(d => d.open);
     for (const d of all) d.open = true;
     const sheet = el('div', '', el('h1', '', pickText('ATLAS súgó', 'ATLAS Help')), el('p', '', [live.név(), live.verzió()].filter(Boolean).join(' · ')), [...text.querySelectorAll('article')].map(a => { const c = a.cloneNode(true); c.hidden = false; c.removeAttribute('id'); return c; }));
     all.forEach((d, i) => { d.open = open[i]; });
+    // The pictures further down have not been needed until now.
+    const images = [...sheet.querySelectorAll('img')];
+    for (const i of images) i.loading = 'eager';
+    print.disabled = true;
+    await Promise.race([Promise.allSettled(images.map(i => i.decode())), new Promise(done => setTimeout(done, 8000))]);
+    print.disabled = false;
+    if (!box.open) return;
     sheet.lang = box.lang; sheet.id = 'sugo-lap'; document.body.append(sheet); root.classList.add('sugo-nyomtat');
     window.addEventListener('afterprint', () => { sheet.remove(); root.classList.remove('sugo-nyomtat'); }, { once: true });
     window.print();
@@ -202,6 +228,7 @@ function help() {
     }
     let next = '';
     try { const r = await fetch(lang === 'en' ? '/sugo.en.md' : '/sugo.md', { cache: 'no-store', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(5000) }); if (r.ok) next = await r.text(); } catch { /* The last text stays. */ }
+    try { const r = await fetch('/sugo-kepek.json', { cache: 'no-store', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(5000) }); if (r.ok) pictures = await r.json(); } catch { /* The words are enough. */ }
     if (turn !== request) return;
     if (next) {
       source = next;

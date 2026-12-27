@@ -412,9 +412,13 @@ function planRoom(token) {
     log.replaceChildren(...(result ? result.pairs.flatMap(bubbles) : [empty()]));
     log.scrollTop = log.scrollHeight;
   }
+  function showSelection(id) {
+    chats.value = id;
+    chats.title = chats.selectedOptions[0]?.textContent ?? '';
+  }
   function swap(id, result) {
     loadMemory(result?.memory);
-    chat = chats.value = id; revision = result?.revision ?? 0;
+    chat = id; showSelection(id); revision = result?.revision ?? 0;
     confirming = false; newer = []; page = 0;
     text.value = drafts.get(chat) ?? '';
     paint(result);
@@ -438,10 +442,10 @@ function planRoom(token) {
     const seen = new Set(Array.from(chats.options, o => o.value));
     for (const item of result.items) {
       if (!seen.has(item.chat)) chats.append(option(item.chat,
-        new Date(item.updated).toLocaleString(uiLocale, { dateStyle: 'short', timeStyle: 'short' }) + ' · ' + item.title));
+        item.title + ' · ' + new Date(item.updated).toLocaleString(uiLocale, { dateStyle: 'short', timeStyle: 'short' })));
     }
     if (chat && keep && !Array.from(chats.options).some(o => o.value === chat)) chats.append(keep);
-    more = result.before; chats.value = chat;
+    more = result.before; showSelection(chat);
   }
   const send = button(tr('Küldés ChatGPT-keretből'), () => {
     if (busy || reviewing || send.disabled || !view.isConnected) return;

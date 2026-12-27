@@ -6,11 +6,12 @@ const MAX_RECORD_BYTES = 15 * 1024 * 1024;
 // Index source ranges only. The original file owns all content. Two exact
 // integers per slot, no payloads or additional history files.
 const INDEX_BYTES = 64 * 1024;
-const SLOTS = INDEX_BYTES / (2 * Float64Array.BYTES_PER_ELEMENT);
+export const SLOTS = INDEX_BYTES / (2 * Float64Array.BYTES_PER_ELEMENT);
 const summary = /^\{"timestamp":"[0-9T:Z.+-]+",(?:"ordinal":\d+,)?"type":"compacted","payload":/;
 export class Tail {
  constructor(file,index,details,normalized=false,authorize=null){this.normalized=normalized;this.file=path.resolve(file);this.authorize=authorize;if(!authorize){try{this.file=path.join(realpathSync.native(path.dirname(this.file)),path.basename(this.file));}catch{}}this.index=index;this.details=details;this.reset();this.status='Waiting'}
  reset(){this.adapter=new Adapter({source:`source-${this.index}`,details:this.details,normalized:this.normalized});this.offset=0;this.line=0;this.ino=null;
+   this.restoredOffset = 0;
    this.ranges = null;
    this.summaryCount = 0;
    this.beginLine();
@@ -83,6 +84,10 @@ export class Tail {
    const size=Number(st.size);
    if(!Number.isSafeInteger(size))throw Error('Invalid source size');
    if(this.ino!==null&&(st.ino!==this.ino||size<this.offset))this.reset();this.ino=st.ino;
+   // The existing source and workspace authorisation must succeed before any restore.
+   if (this.checkpoint && !this.offset && !this.normalized && !this.details) {
+     try { await this.checkpoint.restore(this, handle, st); } catch { /* cold start */ }
+   }
    let budget=8*1024*1024;
    while(this.offset<size&&budget>0){const length=Math.min(256*1024,size-this.offset,budget);const b=Buffer.alloc(length);const {bytesRead}=await handle.read(b,0,length,this.offset);if(!bytesRead)break;this.offset+=bytesRead;budget-=bytesRead;
     const chunk = b.subarray(0, bytesRead);
@@ -94,6 +99,9 @@ export class Tail {
     if (start < bytesRead) this.fragment(chunk.subarray(start), null);
    }
    this.status=this.offset<size?'Loading':'Watching';this.checkedAt=new Date().toISOString();this.error=null;
+   if (this.checkpoint && this.status === 'Watching' && !this.normalized && !this.details) {
+     try { await this.checkpoint.save(this, handle, st); } catch { /* a cache failure cannot hide a valid log */ }
+   }
   }catch(error){this.status='Unavailable';this.error=error.code??'source_changed'}finally{await handle?.close()}
  }
 }

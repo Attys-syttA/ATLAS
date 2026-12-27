@@ -36,8 +36,10 @@ checkout until you have verified the replacement.
 
 ## Switch the existing Codex installation
 
+For the first switch from CoC to ATLAS 2.2.10, follow [Migration and rollback](../INSTALL-IN-CODEX.md#migration). Leave the old marketplace intact. The commands below concern an existing `atlas` registration only.
+
 Keep extracted releases in separate, user-owned directories. A Windows example
-is `%LOCALAPPDATA%/Codex/CoC/packages/<release-id>`. Keep the prior directory and
+is `%LOCALAPPDATA%/Codex/ATLAS/packages/<release-id>`. Keep the prior directory and
 note its marketplace source before changing it. Compare each new archive with
 the release checksum and run `node scripts/release.mjs --check` from its extracted
 directory. A versioned source directory stays usable if a development checkout
@@ -58,10 +60,10 @@ Linux. Omit the marketplace removal on a first install and omit the panel
 command if you do not use the panel.
 
 ```sh
-codex plugin marketplace remove codex-on-crack
+codex plugin marketplace remove atlas
 codex plugin marketplace add "$PWD"
-codex plugin add codex-on-crack@codex-on-crack
-codex plugin add codex-on-crack-panel@codex-on-crack
+codex plugin add codex-on-crack@atlas
+codex plugin add codex-on-crack-panel@atlas
 ```
 
 Use `codex plugin marketplace add (Get-Location).Path` in Windows PowerShell.
@@ -69,7 +71,7 @@ Open a fresh Codex conversation to confirm that the selected plugins, roles
 and panel settings still match your setup. If you also use the original Astra
 Flash Orchestrator policy, ask:
 
-> Set up Codex on Crack using my existing models and routes. I have an
+> Set up ATLAS using my existing models and routes. I have an
 > Astra Flash Orchestrator installation. Check for its managed policy and show
 > the exact migration before applying it. Preserve my host model, permissions,
 > credentials, unrelated instructions, and original role files. Do not run paid

@@ -1,6 +1,6 @@
 # Security and privacy
 
-codex-on-crack installs agent guidance, role agent files, and a few scripts.
+The ATLAS plugin installs agent guidance, role agent files, and a few scripts.
 Guidance, file scopes, and git worktrees are not operating-system security
 boundaries. Your existing sandbox, approval, and repository restrictions
 continue to apply.
@@ -175,3 +175,7 @@ Useful reports include the plugin, client, and Node versions, the affected
 behavior, and a synthetic reproduction. Keep security checks in place while
 investigating: do not disable router authentication or approval controls to
 make a test pass.
+
+## Local history index
+
+The registered dashboard saves a disposable index for metadata-only Codex sessions with summaries or at least 1 MiB of data. It reads the original log directly. The index contains event metadata, counters and offsets, without chat transcripts or tool payloads. Storage is limited to 4 MiB per session and 24 MiB overall. On Windows it lives in `%LOCALAPPDATA%\ATLAS-History`, elsewhere in `~/.atlas-history`. Close the dashboard before deleting this folder. ATLAS will rebuild it. Detailed sessions, the demo and the read-only workspace do not use this index.

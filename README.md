@@ -1,19 +1,23 @@
 <img src="panel/atlas/ikonok/atlas.svg" width="84" alt="ATLAS">
 
-# ATLAS 2.2.9
+# ATLAS 2.2.10
 
 **Agent and Tool Launcher with Approvals and Supervision**
 
 ATLAS brings agent activity, approvals and conversations together in a local dashboard. Try the demo with sample data before connecting a project.
 
-**[Download ATLAS 2.2.9 for Windows x64 (EXE, 36.5 MB)](https://github.com/Attys-syttA/ATLAS/releases/download/v2.2.9-windows-r2/ATLAS-2.2.9-Setup-x64-r2.exe)** · [Windows release notes](https://github.com/Attys-syttA/ATLAS/releases/tag/v2.2.9-windows-r2) · [Source archives](https://github.com/Attys-syttA/ATLAS/releases/tag/v2.2.9)
+**[Download ATLAS 2.2.10 for Windows x64 (EXE)](https://github.com/Attys-syttA/ATLAS/releases/download/v2.2.10/ATLAS-2.2.10-Setup-x64.exe)** · [Windows release notes](https://github.com/Attys-syttA/ATLAS/releases/tag/v2.2.10) · [Source archives](https://github.com/Attys-syttA/ATLAS/releases/tag/v2.2.10)
 
 ## Install on Windows
 
-The installer includes Node.js and installs the dashboard for your Windows account. You can start the demo without an AI account, a separate Node.js installation or an archive extractor.
+**You do not need to install the original Codex on Crack (CoC).** The EXE installs the standalone dashboard and Node.js. The demo needs no account. Live Codex chat requires a local Codex installation and a connected thread.
+
+**To list ATLAS in Codex**, open **Start → ATLAS → ATLAS – Codex plugins**. You need a plugin-capable Codex CLI on PATH. Choose 1 to install or update ATLAS, or 2 to include ATLAS Control Panel. Restart Codex and look under installed plugins.
+
+**Switching from CoC?** ATLAS uses the separate `atlas` marketplace. Both generations expose the same commands. Disable the old core and panel plugins before switching. Toggling just one skill is insufficient. [Migration and rollback](INSTALL-IN-CODEX.md#migration)
 
 > [!WARNING]
-> The installer has no Windows code signature. Microsoft Defender SmartScreen may show **Windows protected your PC**. We saw this warning in Windows Sandbox. If you are unsure, choose **Don’t run**. Keep SmartScreen enabled. Check the download source and the SHA-256 below before deciding whether to run the file.
+> The installer has no Windows code signature. Microsoft Defender SmartScreen may show **Windows protected your PC**. We saw this warning in Windows Sandbox. If you are unsure, choose **Don’t run**. Keep SmartScreen enabled. Check the download source and the SHA-256 on the release page before deciding whether to run the file.
 
 <details>
 <summary>Check the installer in PowerShell</summary>
@@ -21,21 +25,17 @@ The installer includes Node.js and installs the dashboard for your Windows accou
 Open PowerShell in the folder containing the download and run this command. It only reads the file.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath '.\ATLAS-2.2.9-Setup-x64-r2.exe'
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\ATLAS-2.2.10-Setup-x64.exe'
 ```
 
-Expected SHA-256
-
-```text
-D15864A74211F5ABF73302957AA4553D4344D906DA5D7987383DE3BE9ED82E7B
-```
+Compare the result with the SHA-256 digest on the release page.
 
 If the hash differs, do not run the file. A match confirms that the bytes agree with this published checksum. It does not verify the publisher.
 
 </details>
 
 1. Close any running copy of ATLAS. If you used the earlier test installer, uninstall it first.
-2. Open `ATLAS-2.2.9-Setup-x64-r2.exe` and choose English or Hungarian. The desktop shortcut and the separate Codex chat launcher are optional.
+2. Open `ATLAS-2.2.10-Setup-x64.exe` and choose English or Hungarian. The desktop shortcut and the separate Codex chat launcher are optional.
 3. In **Start → ATLAS**, choose **ATLAS – Demo** to explore the dashboard or **ATLAS – Getting started** for the illustrated guide. Sending messages and starting tasks are disabled in the demo.
 4. Keep the console window open. Type **o** and press **Enter** to reopen the dashboard, or **q** and **Enter** to stop it.
 
@@ -44,11 +44,17 @@ To remove ATLAS, stop it and uninstall it from Windows Settings under **Apps**. 
 <details>
 <summary>Magyar telepítési útmutató és SmartScreen-figyelmeztetés</summary>
 
-**[Windows x64 telepítő letöltése (36,5 MB)](https://github.com/Attys-syttA/ATLAS/releases/download/v2.2.9-windows-r2/ATLAS-2.2.9-Setup-x64-r2.exe)**
+**[Windows x64 telepítő letöltése](https://github.com/Attys-syttA/ATLAS/releases/download/v2.2.10/ATLAS-2.2.10-Setup-x64.exe)**
 
-A telepítő tartalmazza a Node.js-t. Semmit sem kell kicsomagolnod.
+**Az eredeti Codex on Crack (CoC) külön telepítése nem szükséges.** Az EXE telepíti az önálló panelt és a Node.js futtatókörnyezetet. A bemutató fiók nélkül is működik. Élő Codex-csevegéshez helyi Codex és csatlakoztatott szál kell.
 
-**A telepítőnek nincs Windows-kódaláírása.** A SmartScreen a próbán megjelenítette az „A Windows megvédte a számítógépét” figyelmeztetést. Ha bizonytalan vagy, válaszd a **Futtatás mellőzése** gombot. Hagyd bekapcsolva a védelmet. A fenti PowerShell-paranccsal ellenőrizheted a fájlt. Ha a lenyomat eltér, ne indítsd el. Az egyezés a fájl azonosságát mutatja, a kiadót nem hitelesíti.
+**Ha a Codex bővítménylistájában is szeretnéd látni az ATLAS-t**, a Start menü ATLAS mappájában indítsd el az **ATLAS – Codex-bővítmények** segédet. Ehhez a bővítményeket támogató Codex CLI szükséges a PATH-on. Az 1-es választás az ATLAS-t telepíti vagy frissíti, a 2-es az ATLAS Control Panelt is. Indítsd újra a Codexet, és a telepített bővítmények között keresd az ATLAS nevet.
+
+**Átállás CoC-ról** – Az `atlas` külön piactér. A régi és az új bővítmény azonos parancsokat használ. A váltás előtt kapcsold ki a teljes régi bővítményt és a hozzá tartozó panelbővítményt. Egyetlen készség kikapcsolása kevés. [Átállás és visszaállítás](INSTALL-IN-CODEX.md#atallas)
+
+A regisztrált panel közvetlenül az eredeti Codex-naplót olvassa. Ha a részletes naplózás ki van kapcsolva, az összefoglalót tartalmazó vagy legalább 1 MiB-os naplóhoz helyi mutatót ment. Indításkor ellenőrzi a forrást, érvényes mutató esetén csak a folytatást dolgozza fel. Legfeljebb a legutóbbi 4096 összefoglaló helyét őrzi meg. A mutató szálanként legfeljebb 4 MiB, összesen 24 MiB. Nem tartalmazza a beszélgetés szövegét.
+
+**A telepítőnek nincs Windows-kódaláírása.** A SmartScreen a próbán megjelenítette az „A Windows megvédte a számítógépét” figyelmeztetést. Ha bizonytalan vagy, válaszd a **Futtatás mellőzése** gombot. Hagyd bekapcsolva a védelmet. A fenti PowerShell-paranccsal ellenőrizheted a fájlt a kiadási oldalon közölt SHA-256 értékkel. Ha a lenyomat eltér, ne indítsd el. Az egyezés a fájl azonosságát mutatja, a kiadót nem hitelesíti.
 
 1. Zárd be a futó ATLAS-t. Ha a korábbi próbaváltozatot telepítetted, előbb távolítsd el.
 2. Indítsd el a letöltött EXE-t, és válaszd a magyar nyelvet. Az asztali ikon és a Codex-csevegéshez tartozó külön indító választható.
@@ -60,6 +66,10 @@ Eltávolításhoz állítsd le a panelt, majd a Windows Gépház **Alkalmazások
 </details>
 
 ## A tour of the dashboard
+
+Select the ATLAS logo or press F1 for illustrated help. Select a picture to enlarge it and press Esc to return. The Launch, Jobs, Inbox, Local work, Approvals, Agents and Permissions examples use sample data. For live reviews, open Controls in the registered dashboard.
+
+Az ATLAS-jelre kattintva vagy az F1 billentyűvel nyithatod meg a képes súgót. Kattints egy képre a nagyításhoz. Az Esc visszavisz a szöveghez. Az Indítás, Munkák, Postaláda, Helyi munka, Jóváhagyások, Ügynökök és Jogosultságok példái mintaadatokat mutatnak. Valódi felülvizsgálathoz a regisztrált panelen nyisd meg a Vezérlést.
 
 The demo uses sample data. Select a screenshot to enlarge it.
 
@@ -84,6 +94,10 @@ Select **EN** or **HU** to switch languages. Click the ATLAS logo for searchable
 Press **o** then Enter to reopen the dashboard or **q** then Enter to stop it.
 Use the normal configuration or pass an explicit path with
 `npm run atlas -- --config /path/to/panel.json`.
+
+## Resuming registered sessions
+
+The registered dashboard saves a disposable index for metadata-only Codex sessions with summaries or at least 1 MiB of data. It reads the original log directly. The index contains event metadata, counters and offsets, without chat transcripts or tool payloads. Storage is limited to 4 MiB per session and 24 MiB overall. On Windows it lives in `%LOCALAPPDATA%\ATLAS-History`, elsewhere in `~/.atlas-history`. Close the dashboard before deleting this folder. ATLAS will rebuild it. Detailed sessions, the demo and the read-only workspace do not use this index. ATLAS checks the source on restart and processes new records after the last complete one. It retains the locations of the newest 4096 summaries.
 
 ## Chat in the registered dashboard
 
@@ -128,8 +142,7 @@ services and their private configuration are outside this distribution.
 
 ## Compatibility and provenance
 
-ATLAS retains the existing plugin IDs, commands and configuration paths so
-older installations keep working. The distribution is maintained by Attys.
+ATLAS keeps the commands and configuration paths. Since 2.2.10, the marketplace is `atlas`. The distribution is maintained by Attys.
 
 Coordinate configured models from Codex for planning, implementation, and review.
 
@@ -142,8 +155,8 @@ The [MIT license and copyright notice](LICENSE) from the original project
 are preserved. ATLAS is maintained separately from upstream. See the
 [source inventory](#sources-and-attribution).
 
-This source tree contains Core `2.2.9` and optional Panel
-`0.6.2`.
+This source tree contains Core `2.2.10` and optional Panel
+`0.6.3`.
 
 > Run subagents through Opus 5.5.
 
@@ -201,7 +214,7 @@ different served model, API route, retry, or fallback. See the
 
 ## See what is happening
 
-After using the Windows installer, open **Start → ATLAS → ATLAS 2.2.9**.
+After using the Windows installer, open **Start → ATLAS → ATLAS 2.2.10**.
 If you installed the Codex plug-in from source, you can create an optional
 [desktop shortcut](INSTALL-IN-CODEX.md#optional-windows-dashboard-shortcut).
 You can also open the panel at its localhost address. The browser dashboard
@@ -258,13 +271,13 @@ Keep the checkout in a stable folder.
 
 ```sh
 codex plugin marketplace add "$PWD"
-codex plugin add codex-on-crack@codex-on-crack
+codex plugin add codex-on-crack@atlas
 ```
 
 Add the panel if you want it:
 
 ```sh
-codex plugin add codex-on-crack-panel@codex-on-crack
+codex plugin add codex-on-crack-panel@atlas
 ```
 
 Start a fresh conversation:
@@ -297,6 +310,8 @@ The [protected review guide](plugins/codex-on-crack/skills/crack/references/prot
 describes the provider routes, evidence limits, and check receipts.
 
 ## Sources and attribution
+
+[T3 Code v0.1.16](https://github.com/pingdotgg/t3code/tree/64fe9a63cd58b36bf61ef950796c1a2f7fcfcbff) by T3 Tools Inc. informed the design of task handoffs, model selection and usage tracking. [MIT licence](https://github.com/pingdotgg/t3code/blob/64fe9a63cd58b36bf61ef950796c1a2f7fcfcbff/LICENSE).
 
 The [source and license inventory](SOURCES.md) also records the owner-approved
 banner, Gemini-assisted icon artwork, and exact file digests.

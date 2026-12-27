@@ -32,15 +32,15 @@ const write = (state) => { fs.mkdirSync(home, { recursive: true }); fs.writeFile
 const out = (o) => process.stdout.write(JSON.stringify(o) + '\\n');
 const fail = (code, message) => { process.stderr.write(message + '\\n'); process.exit(code); };
 const VERSION = process.env.FAKE_VERSION || '9.9.9';
-const cacheDir = path.join(home, 'plugins/cache/codex-on-crack/codex-on-crack', VERSION);
+const cacheDir = path.join(home, 'plugins/cache/atlas/codex-on-crack', VERSION);
 
 if (args[0] === 'plugin' && args[1] === 'marketplace' && args[2] === 'add') {
   if (process.env.FAKE_FAIL_MARKETPLACE === '1') fail(1, 'marketplace unavailable');
   const source = args[3];
   fs.mkdirSync(home, { recursive: true });
-  fs.writeFileSync(path.join(home, 'config.toml'), '[marketplaces.codex-on-crack]\\nsource_type = "local"\\nsource = ' + JSON.stringify(source) + '\\n');
+  fs.writeFileSync(path.join(home, 'config.toml'), '[marketplaces.atlas]\\nsource_type = "local"\\nsource = ' + JSON.stringify(source) + '\\n');
   write({ registered: false, source });
-  out({ marketplaceName: 'codex-on-crack', installedRoot: source, alreadyAdded: false });
+  out({ marketplaceName: 'atlas', installedRoot: source, alreadyAdded: false });
   process.exit(0);
 }
 if (args[0] === 'plugin' && args[1] === 'add') {
@@ -52,7 +52,7 @@ if (args[0] === 'plugin' && args[1] === 'add') {
   fs.mkdirSync(path.join(home, 'tmp'), { recursive: true });
   const prior = read();
   write({ registered: true, version: VERSION, cacheDir, source: prior.source || process.env.FAKE_SOURCE || null });
-  out({ pluginId: 'codex-on-crack@codex-on-crack', name: 'codex-on-crack', marketplaceName: 'codex-on-crack', version: VERSION, installedPath: cacheDir, authPolicy: 'ON_INSTALL' });
+  out({ pluginId: 'codex-on-crack@atlas', name: 'codex-on-crack', marketplaceName: 'atlas', version: VERSION, installedPath: cacheDir, authPolicy: 'ON_INSTALL' });
   process.exit(0);
 }
 if (args[0] === 'plugin' && args[1] === 'list') {
@@ -60,7 +60,7 @@ if (args[0] === 'plugin' && args[1] === 'list') {
   const hide = process.env.FAKE_UNREGISTER === '1' || process.env.FAKE_REGISTRY_MISSING === '1';
   const source = process.env.FAKE_REMAP_SOURCE || state.source || null;
   const installed = state.registered && !hide
-    ? [{ pluginId: 'codex-on-crack@codex-on-crack', name: 'codex-on-crack', marketplaceName: 'codex-on-crack', version: state.version, enabled: true, installed: true, marketplaceSource: { sourceType: 'local', source } }]
+    ? [{ pluginId: 'codex-on-crack@atlas', name: 'codex-on-crack', marketplaceName: 'atlas', version: state.version, enabled: true, installed: true, marketplaceSource: { sourceType: 'local', source } }]
     : [];
   out({ installed });
   process.exit(0);
@@ -317,7 +317,7 @@ test('a CLI receipt naming another plugin or version is rejected', async (t) => 
 
   const movedCache = JSON.parse(fs.readFileSync(file, 'utf8'));
   delete movedCache.files['plugins/cache/other-plugin/other-plugin/1.0.0/x.js'];
-  movedCache.cli.cacheDir = path.join(home, 'plugins/cache/codex-on-crack/codex-on-crack/0.0.1');
+  movedCache.cli.cacheDir = path.join(home, 'plugins/cache/atlas/codex-on-crack/0.0.1');
   fs.writeFileSync(file, JSON.stringify(movedCache));
   assert.equal(product(stage, ['uninstall', '--home', home], { PATH: fake.path }).json.error, 'receipt_invalid');
 });
@@ -409,7 +409,7 @@ test('an unverifiable CLI install leaves a transaction record and never deletes 
   const record = transactionOf(home);
   assert.equal(record.status, 'unverified');
   assert.match(record.guidance, /Nothing was deleted/);
-  const cacheDir = path.join(home, 'plugins/cache/codex-on-crack/codex-on-crack/9.9.9');
+  const cacheDir = path.join(home, 'plugins/cache/atlas/codex-on-crack/9.9.9');
   assert.ok(fs.existsSync(cacheDir), 'the unverified cache is preserved');
 
   const doctor = product(stage, ['doctor', '--home', home], { PATH: fake.path });

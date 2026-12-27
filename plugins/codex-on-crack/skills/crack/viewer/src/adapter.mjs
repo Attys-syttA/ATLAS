@@ -7,6 +7,8 @@ export function clean(value, details=false) {
 }
 function json(s){try{return typeof s==='string'?JSON.parse(s):s}catch{return null}}
 // Message IDs are only needed for equality, so keep a digest rather than the source identifier.
+// The call and completion tables only need stable equality, including after a restart.
+const callKey = id => typeof id === 'string' ? digest(id) : id;
 const digest=s=>createHash('sha256').update(s).digest('hex').slice(0,20);
 // Project only supported usage fields; numbers are passed through untouched so validation rejects bad ones.
 function projectUsage(src,details) {
@@ -60,8 +62,8 @@ export class Adapter {
     if(r.type==='token_usage_record'){this.responseUsage(p,at);return;}
     if(r.type==='event_msg'){
       const item=p.item;
-      if(p.type==='item_completed'&&item&&['CommandExecution','McpToolCall','Extension','FileChange'].includes(item.type)&&!this.completed.has(item.id)){
-        this.completed.add(item.id);
+      if(p.type==='item_completed'&&item&&['CommandExecution','McpToolCall','Extension','FileChange'].includes(item.type)&&!this.completed.has(callKey(item.id))){
+        this.completed.add(callKey(item.id));
         const label=item.type==='CommandExecution'?'Shell command':item.type==='McpToolCall'?`Tool ${clean(item.tool)||'MCP'}`:item.type==='FileChange'?'File change':`Activity ${clean(item.kind)||'extension'}`;
         this.emit('tool.finished',{text:`${label}: ${clean(String(item.status??'recorded'))}${Number.isInteger(item.exit_code)?` (exit ${item.exit_code})`:''}`},at);
       }
@@ -76,7 +78,7 @@ export class Adapter {
     // No reasoning, prompts, tool arguments, tool output bodies or transcript history.
     if(['function_call','custom_tool_call'].includes(p.type)){
       const name=(p.name||'').split(/[.:]/).at(-1);
-      this.calls.set(p.call_id,{name,args:name==='spawn_agent'?(json(p.arguments)||{}):{}});
+      this.calls.set(callKey(p.call_id),{name,args:name==='spawn_agent'?(json(p.arguments)||{}):{}});
       if(name==='update_plan'){
         const args=json(p.arguments);if(Array.isArray(args?.plan))this.emit('plan.updated',{steps:args.plan.map((s,i)=>({step:this.details?clean(s.step,true):`Plan step ${i+1}`,status:s.status}))},at);
       }
@@ -84,8 +86,8 @@ export class Adapter {
       this.emit('tool.started',{text:`${label} started`},at);
       return;
     }
-    if(['function_call_output','custom_tool_call_output'].includes(p.type)&&this.calls.has(p.call_id)){
-      const call=this.calls.get(p.call_id);this.calls.delete(p.call_id);if(!this.completed.has(p.call_id)){this.completed.add(p.call_id);this.emit('tool.finished',{text:`${clean(call.name)||'Tool'} finished`},at);}if(call.name!=='spawn_agent')return;const out=json(p.output);const id=out?.agent_id||out?.agentId||(typeof out?.task_name==='string'?`task:${out.task_name}`:null);
+    if(['function_call_output','custom_tool_call_output'].includes(p.type)&&this.calls.has(callKey(p.call_id))){
+      const call=this.calls.get(callKey(p.call_id));this.calls.delete(callKey(p.call_id));if(!this.completed.has(callKey(p.call_id))){this.completed.add(callKey(p.call_id));this.emit('tool.finished',{text:`${clean(call.name)||'Tool'} finished`},at);}if(call.name!=='spawn_agent')return;const out=json(p.output);const id=out?.agent_id||out?.agentId||(typeof out?.task_name==='string'?`task:${out.task_name}`:null);
       if(typeof id==='string')this.emit('agent.created',{title:this.details?clean(call.args.task_name)||'Worker':'Worker',...(this.details?{assignment:clean(call.args.message,true)}:{})},at,id,this.id);
       return;
     }

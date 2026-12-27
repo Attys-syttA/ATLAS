@@ -90,6 +90,10 @@ export class SessionObserver {
     const sameSource = observation?.file === entry.file && observation?.workspace === workspace.root;
     const pinned = sameSource && !reattached ? observation.identity : entry.identity;
     observation = observeSession({ ...entry, identity:pinned }, workspace);
+    if (this.historyCache && !entry.details) {
+      const current = observation;
+      current.tail.checkpoint = this.historyCache.open(entry.file, workspace.root, () => current.identity?.id);
+    }
     this.tails.set(entry.id,observation);
    }
    observation.pinnedId=entry.pinnedId;

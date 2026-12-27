@@ -6,27 +6,53 @@ client and sign in with your subscription. On Windows, the doctor looks for a
 native `claude.exe` on PATH. Native workers require a compatible configured
 model route.
 
-## Install the plugins
+<a id="atallas"></a>
+## Átállás a régi CoC-ról
+
+**Az eredeti Codex on Crack (CoC) külön telepítése nem szükséges.** Az EXE telepíti az önálló panelt és a Node.js futtatókörnyezetet. A bemutató fiók nélkül is működik. Élő Codex-csevegéshez helyi Codex és csatlakoztatott szál kell.
+
+**Ha a Codex bővítménylistájában is szeretnéd látni az ATLAS-t**, a Start menü ATLAS mappájában indítsd el az **ATLAS – Codex-bővítmények** segédet. Ehhez a bővítményeket támogató Codex CLI szükséges a PATH-on. Az 1-es választás az ATLAS-t telepíti vagy frissíti, a 2-es az ATLAS Control Panelt is. Indítsd újra a Codexet, és a telepített bővítmények között keresd az ATLAS nevet.
+
+1. Fejezd be a futó munkát. A `codex plugin marketplace list` és a `codex plugin list` kimenetéből jegyezd fel a régi forrásmappát és verziókat. Őrizd meg a mappát, a beállításokat és a panel adatait.
+2. A Codex Bővítmények beállításainál kapcsold ki a korábbi Codex on Crack bővítményt és a régi panelbővítményt, ha van. A Készségek melletti kapcsoló csak az adott készséget érinti. A régi piacteret hagyd meg.
+3. A Start menü segédjében válaszd az 1-es vagy a 2-es lehetőséget. Kibontott csomagból a gyökérmappában a `node panel/atlas/install-plugins.mjs` paranccsal indíthatod a segédet. A bővítményekhez Node.js 24.15+ legyen a PATH-on. A Windows-panel saját Node.js-e csak a panel és a segéd indítását biztosítja.
+4. Indítsd újra a Codexet. Az új piactér `atlas`, a két név **ATLAS** és **ATLAS Control Panel**. A másodikhoz az `atlas-panel` MCP-kiszolgáló tartozik. A `codex plugin list -m atlas` parancsban a megőrzött technikai nevek végén `@atlas` szerepel. Új beszélgetésben ellenőrizd a készségeket.
+5. Visszaállításhoz kapcsold ki az új bővítményeket, majd engedélyezd a régi példányokat és indítsd újra a Codexet. A Windows-program eltávolítása előtt távolítsd el a hozzá kapcsolt bővítményeket a Codexben. A segéd másik mappára mutató `atlas` piacteret nem ír felül.
+
+<a id="migration"></a>
+## Switching from CoC
+
+**You do not need to install the original Codex on Crack (CoC).** The EXE installs the standalone dashboard and Node.js. The demo needs no account. Live Codex chat requires a local Codex installation and a connected thread.
+
+**To list ATLAS in Codex**, open **Start → ATLAS → ATLAS – Codex plugins**. You need a plugin-capable Codex CLI on PATH. Choose 1 to install or update ATLAS, or 2 to include ATLAS Control Panel. Restart Codex and look under installed plugins.
+
+1. Finish active work. Record the sources and versions from `codex plugin marketplace list` and `codex plugin list`. Keep your old folder, configuration and panel data.
+2. In Codex plugin settings, disable the entire previous core and panel plugins. A skill switch affects only that skill. Keep the old marketplace registered.
+3. Use the Start menu helper or run `node panel/atlas/install-plugins.mjs` from the extracted package. The plugins require Node.js 24.15+ on PATH. The bundled Windows runtime starts the standalone dashboard and helper only.
+4. Restart Codex. Check **ATLAS** and, if selected, **ATLAS Control Panel** (MCP server `atlas-panel`). The technical names in `codex plugin list -m atlas` end in `@atlas`. Test the skills in a fresh conversation.
+5. To roll back, disable the new plugins, re-enable the previous ones and restart Codex. Remove the linked plugins in Codex before uninstalling their Windows source. The helper will stop if `atlas` already points elsewhere.
+
+## Install the plugins on a fresh profile
 
 Use an extracted release from [ATLAS](https://github.com/Attys-syttA/ATLAS)
 or a checkout in a stable folder. From its root on macOS or Linux:
 
 ```sh
 codex plugin marketplace add "$PWD"
-codex plugin add codex-on-crack@codex-on-crack
+codex plugin add codex-on-crack@atlas
 ```
 
 From the checkout root in Windows PowerShell:
 
 ```powershell
 codex plugin marketplace add (Get-Location).Path
-codex plugin add codex-on-crack@codex-on-crack
+codex plugin add codex-on-crack@atlas
 ```
 
 Add the optional activity and review panel:
 
 ```sh
-codex plugin add codex-on-crack-panel@codex-on-crack
+codex plugin add codex-on-crack-panel@atlas
 ```
 
 These commands register the local package in your Codex installation. They do not
@@ -101,14 +127,14 @@ policy changes.
 
 ## Optional Windows Dashboard shortcut
 
-From a verified CoC+ package, run the shortcut helper with a stable,
+From a verified ATLAS package, run the shortcut helper with a stable,
 user-owned directory and a .lnk path. The shortcut is separate from the
 installed Codex plugins. Use a distinct shortcut, runtime store and panel
 configuration for testing. Example in PowerShell:
 
 ~~~powershell
 $panelStore = Join-Path $env:LOCALAPPDATA 'CodexOnCrack/PanelDashboard'
-$shortcut = Join-Path ([Environment]::GetFolderPath('Desktop')) 'CoC+ Dashboard.lnk'
+$shortcut = Join-Path ([Environment]::GetFolderPath('Desktop')) 'ATLAS Dashboard.lnk'
 ./scripts/panel-shortcut.ps1 -InstallDirectory $panelStore -ShortcutPath $shortcut
 ~~~
 

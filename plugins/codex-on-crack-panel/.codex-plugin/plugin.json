@@ -1,11 +1,11 @@
 {
   "name": "codex-on-crack-panel",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "Workspaces for agent activity, recorded usage, and visual questions with feedback.",
   "author": {
-    "name": "Ethan Rogers"
+    "name": "Attys"
   },
-  "homepage": "https://github.com/ethanplusai/codex-on-crack",
+  "homepage": "https://github.com/Attys-syttA/ATLAS",
   "license": "MIT",
   "keywords": [
     "orchestration",
@@ -17,9 +17,13 @@
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "ATLAS Control Panel",
-    "shortDescription": "Follow the work. Review it in context.",
+    "shortDescription": "Review agent work in Codex",
     "longDescription": "A workspace panel for registered sessions and runs. Follow phases and agents, inspect available usage, and answer visual questions without interrupting the conversation. Feedback and approval stay bound to the evidence revision.",
-    "developerName": "Ethan Rogers",
+    "developerName": "Attys",
+    "websiteURL": "https://github.com/Attys-syttA/ATLAS",
+    "brandColor": "#0F3438",
+    "composerIcon": "./assets/atlas.svg",
+    "logo": "./assets/atlas.svg",
     "category": "Developer Tools",
     "capabilities": [
       "Interactive",

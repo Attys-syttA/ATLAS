@@ -17,7 +17,7 @@ const people = [
 const problems = { preview: previewNotice(), ...folderProblems, bad_store: tr('A jogosultságok fájlja nem olvasható, ezért most minden olvasás ki van kapcsolva.'), source: tr('A Codex-szálak listája most nem olvasható.'), write_read: tr('Írni csak az tud, aki a munkarepót olvashatja is. Előbb azt kapcsold be.'), write: tr('A változást nem sikerült elmenteni. Nézd meg a kapcsoló állását, és próbáld újra.'),
   denied: tr('Nincs hozzáférés. Nyisd meg újra a panelt az indítóból az o billentyűvel.'), offline: tr('A panel kiszolgálója nem érhető el. A beállítás nem változott.') };
 const names = { claude: 'Claude Code', antigravity: 'Antigravity', codex: 'Codex', admin: tr('Te') };
-const actions = { 'ügynök be': tr('hozzáadtad ezt az ügynököt'), 'ügynök ki': tr('leválasztottad ezt az ügynököt'), lista: tr('mappát nézett'), olvas: 'olvasta', keres: tr('keresett itt'), 'olvasás be': tr('bekapcsoltad az olvasást'), 'olvasás ki': tr('kikapcsoltad az olvasást'),
+const actions = { 'ügynök be': tr('hozzáadtad ezt az ügynököt'), 'ügynök ki': tr('leválasztottad ezt az ügynököt'), lista: tr('mappát nézett'), olvas: tr('olvasta'), keres: tr('keresett itt'), 'olvasás be': tr('bekapcsoltad az olvasást'), 'olvasás ki': tr('kikapcsoltad az olvasást'),
   szal: tr('Codex-szálat olvasott'), 'szál be': tr('megosztottad ezt a Codex-szálat'), 'szál ki': tr('visszavontad ezt a Codex-szálat'),
   'helyi munka': tr('helyi fájlmunkát indítottál'), 'indítás': tr('elindítottad ezeket'), 'helyi mentés': tr('elmentetted ezt a másolatot'),
   'lát': tr('megnézte a panel állapotát'), 'codex lát be': tr('engedted, hogy a Codex lássa a panel állapotát'), 'codex lát ki': tr('visszavontad, hogy a Codex lássa a panel állapotát'),

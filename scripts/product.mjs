@@ -22,9 +22,9 @@ import { findNativeProgram } from '../plugins/codex-on-crack/skills/crack/script
 
 const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const relativeKey = (base, file) => path.relative(base, file).split(path.sep).join('/');
-const PLUGIN_ID = 'codex-on-crack@codex-on-crack';
+const PLUGIN_ID = 'codex-on-crack@atlas';
 const PLUGIN_NAME = 'codex-on-crack';
-const MARKETPLACE_NAME = 'codex-on-crack';
+const MARKETPLACE_NAME = 'atlas';
 const RECEIPT_NAME = 'codex-on-crack-receipt.json';
 const TRANSACTION_NAME = 'codex-on-crack-transaction.json';
 const RECEIPT_VERSION = 3;
@@ -424,7 +424,7 @@ function installSource(home) {
     if (fs.existsSync(marketplace)) throw new Refused('home_not_empty', `Refusing to adopt an existing ${MARKETPLACE_REL}.`, 'Use a fresh empty home.');
     const doc = {
       name: MARKETPLACE_NAME,
-      interface: { displayName: 'Codex on Crack' },
+      interface: { displayName: 'ATLAS' },
       plugins: [{
         name: PLUGIN_NAME,
         source: { source: 'local', path: `./plugins/${PLUGIN_NAME}` },

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.10
+
+- Enlarge illustrations in English and Hungarian help. The guide identifies demo-only pages, the two optional Codex plugins and the steps for switching from CoC.
+- Follow numbered plans across rows. Saved conversations show the title first. Permissions labels wrap within their columns and the activity log translates file reads.
+
+- Resume registered logs from a bounded local index after validating the source. Keep the newest 4096 summary locations.
+- List ATLAS and ATLAS Control Panel under the separate atlas marketplace with matching skill names, developer information and icons. Add an opt-in registration helper, migration and rollback instructions.
+- Explain standalone Windows use and credit T3 Code alongside the original Codex on Crack.
+
 ## 2.2.9 · 2026-12-27
 
 - Keep active ChatGPT streams open for up to 15 minutes. Stop a reply or summary without losing the draft.

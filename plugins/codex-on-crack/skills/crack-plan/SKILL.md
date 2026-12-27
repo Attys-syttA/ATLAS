@@ -1,6 +1,6 @@
 ---
 name: crack-plan
-description: Start a substantial build with Codex on Crack. Inspect the user's own configured models and readiness, recommend a lead/worker/tool shape with reasons, and let the user decide before work starts. Use before delegating; keep small or solo tasks direct.
+description: Start a substantial build with ATLAS. Inspect the user's own configured models and readiness, recommend a lead/worker/tool shape with reasons, and let the user decide before work starts. Use before delegating; keep small or solo tasks direct.
 ---
 
 # Plan one build, then choose

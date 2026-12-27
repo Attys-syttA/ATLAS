@@ -114,9 +114,21 @@ details:not(.lane)>.body{padding:.5rem}
 .lh{grid-template-columns:auto 7.4rem minmax(0,1fr) auto auto;gap:.7rem}
 .st,.ln3,.dkh b{white-space:normal}
 .steps small{display:block;color:var(--ink2);font-size:.82rem}
-.steps.vertical{grid-auto-flow:row;gap:.6rem}
-.steps.vertical li{display:flex;align-items:center}
-.steps.vertical li::before{display:none}
+/* The outer lane leaves the labels clear on both return bends. */
+.steps.snake{grid-template-columns:repeat(var(--columns,1),minmax(0,1fr));grid-auto-flow:row;gap:1rem 0;min-width:0;padding:.15rem .85rem}
+.steps.snake li{display:grid;min-width:0;padding:0;justify-items:center;text-align:center;gap:.22rem}
+.steps.snake li>span{min-width:0;max-width:100%;padding-inline:.4rem;text-wrap:pretty}
+.steps.snake li::before{display:block;left:50%;right:auto;width:100%;top:.95rem}
+.steps.snake li.back::before{left:-50%}
+.steps.snake li.turn::before{width:calc(50% + .66rem);height:calc(100% + 1rem + 2px);border:2px dotted var(--line2);border-left:none;border-radius:0 1rem 1rem 0}
+.steps.snake li.turn.fin::before{border:3px solid var(--ok);border-left:none;height:calc(100% + 1rem + 3px)}
+.steps.snake li.turn.back::before{left:auto;right:50%;transform:scaleX(-1)}
+.steps.snake li:last-child::before{display:none}
+.steps.snake i{z-index:1}
+.steps.snake.single{row-gap:.5rem}
+.steps.snake.single li{grid-template-columns:3.4rem minmax(0,1fr);grid-template-rows:auto;align-items:center;text-align:left;justify-items:center}
+.steps.snake.single li>span{justify-self:start}
+.steps.snake.single li::before{display:none}
 .unknown{font-size:1.75rem}
 .cells{grid-template-columns:repeat(20,minmax(0,1fr))}
 .rail li{min-width:0}
@@ -256,7 +268,7 @@ input[type=text]{background:var(--s1);border:1px solid var(--line2);border-radiu
 .plan-chat .warning:empty{display:none}
 .plan-chat>.stack,.plan-chat .chat-history label{min-width:0}
 .plan-chat .chat-history{align-items:flex-end}
-.plan-chat .chat-history label{flex:1 1 17rem;font-size:.88rem;color:var(--ink2);gap:.2rem}
+.plan-chat .chat-history label{flex:1 1 100%;font-size:.88rem;color:var(--ink2);gap:.2rem}
 .plan-chat .chat-history select{flex:auto;width:100%;text-overflow:ellipsis}
 .plan-chat .chat-history .btn{font-size:.92rem;padding:.45rem .68rem}
 .plan-chat [hidden]{display:none}
@@ -317,8 +329,8 @@ input[type=text]{background:var(--s1);border:1px solid var(--line2);border-radiu
 .foot .acts{margin-left:auto}
 /* Jogosultságok */
 .jr{display:grid;grid-template-columns:minmax(0,12rem) minmax(0,1fr);gap:.6rem 1.2rem;align-items:center;border-top:1px solid var(--line);padding:.7rem 0 .2rem}
-.jr.managed{grid-template-columns:minmax(0,12rem) repeat(4,minmax(0,1fr))}
-.jn,.jc{display:grid;gap:.2rem;justify-items:start}
+.jr.managed{grid-template-columns:minmax(0,12rem) minmax(0,.8fr) minmax(0,1.1fr) minmax(0,1.3fr) minmax(0,.8fr)}
+.jn,.jc{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:.2rem;justify-items:start}
 .jl{font-size:.84rem;color:var(--ink2)}
 .good{color:var(--ok)}
 .jr .ask-on{grid-column:1/-1}
@@ -336,7 +348,7 @@ input[type=text]{background:var(--s1);border:1px solid var(--line2);border-radiu
 @container pg (max-width:62rem){.jr.managed{grid-template-columns:repeat(2,minmax(0,1fr))}.jr .jn{grid-column:1/-1}}
 @container pg (max-width:39rem){.jr,.jr.managed,.jlog li{grid-template-columns:minmax(0,1fr)}}
 .switch{white-space:nowrap;overflow-wrap:normal}
-@container pg (max-width:39rem){.jogok .switch{white-space:normal;overflow-wrap:anywhere;max-width:100%;text-align:left}}
+.jogok .switch{white-space:normal;overflow-wrap:anywhere;max-width:100%;min-width:0;text-align:left}
 .rail [data-page=rights]{font-size:.86rem}
 
 /* Üzenetek másolása */

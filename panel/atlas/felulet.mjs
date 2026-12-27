@@ -6,13 +6,14 @@ import { spawn } from 'node:child_process';
 import { gate } from '../src/http.mjs';
 
 const assets = new Map([
-  ['/', 'text/html'], ['/szotar.mjs', 'text/javascript'], ['/panel.css', 'text/css'], ['/sugo.css', 'text/css'], ['/sugo.mjs', 'text/javascript'], ['/sugo.md', 'text/markdown'], ['/sugo.en.md', 'text/markdown'], ['/app.mjs', 'text/javascript'],
+  ['/', 'text/html'], ['/szotar.mjs', 'text/javascript'], ['/panel.css', 'text/css'], ['/sugo.css', 'text/css'], ['/sugo.mjs', 'text/javascript'], ['/sugo.md', 'text/markdown'], ['/sugo.en.md', 'text/markdown'], ['/sugo-kepek.json', 'application/json'], ['/app.mjs', 'text/javascript'],
   ['/view.mjs', 'text/javascript'], ['/valaszto.mjs', 'text/javascript'], ['/mail.mjs', 'text/javascript'], ['/cseveges.mjs', 'text/javascript'],
   ['/allapot.mjs', 'text/javascript'], ['/csatolas.mjs', 'text/javascript'], ['/szal-ablak.mjs', 'text/javascript'], ['/munka-lap.mjs', 'text/javascript'], ['/attekintes.mjs', 'text/javascript'], ['/mappa-ablak.mjs', 'text/javascript'], ['/tagok-lap.mjs', 'text/javascript'], ['/helyi-lap.mjs', 'text/javascript'], ['/inditas-lap.mjs', 'text/javascript'], ['/jogok-lap.mjs', 'text/javascript'], ['/level.mjs', 'text/javascript'], ['/codex.svg', 'image/svg+xml'],
   ['/claude.svg', 'image/svg+xml'], ['/antigravity.svg', 'image/svg+xml']
 ]);
 for (const name of fs.readdirSync(new URL('./ikonok/', import.meta.url))) if (/^[a-z-]+\.svg$/.test(name)) assets.set('/ikonok/' + name, 'image/svg+xml');
 for (const name of fs.readdirSync(new URL('./hatterek/', import.meta.url))) if (/^[a-z]+-[ab]\.webp$/.test(name)) assets.set('/hatterek/' + name, 'image/webp');
+for (const name of fs.readdirSync(new URL('./sugo-kepek/', import.meta.url))) if (/^[a-z-]+\.(?:hu|en)\.webp$/.test(name)) assets.set('/sugo-kepek/' + name, 'image/webp');
 export const publicFiles = () => [...assets.keys()].map(url => url === '/' ? 'index.html' : url.slice(1));
 
 // The local launch list is never served or packaged for the public preview.

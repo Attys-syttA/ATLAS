@@ -1,11 +1,11 @@
 {
   "name": "codex-on-crack",
-  "version": "2.2.9",
+  "version": "2.2.10",
   "description": "Plan, delegate, and review work across your configured models from one Codex conversation.",
   "author": {
-    "name": "Ethan Rogers"
+    "name": "Attys"
   },
-  "homepage": "https://github.com/ethanplusai/codex-on-crack",
+  "homepage": "https://github.com/Attys-syttA/ATLAS",
   "license": "MIT",
   "keywords": [
     "orchestration",
@@ -20,16 +20,19 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "ATLAS",
-    "shortDescription": "Your models, working together in Codex.",
+    "shortDescription": "Plan and coordinate agents",
     "longDescription": "Coordinate compatible native workers and Opus through Claude Code. Plan the work, hand off scoped assignments, bring Codex tool evidence back to the lead, and review the result.",
-    "developerName": "Ethan Rogers",
+    "developerName": "Attys",
+    "websiteURL": "https://github.com/Attys-syttA/ATLAS",
+    "brandColor": "#0F3438",
+    "composerIcon": "./assets/atlas.svg",
+    "logo": "./assets/atlas.svg",
     "category": "Developer Tools",
     "defaultPrompt": [
       "Build this feature with one configured worker and lead review",
       "Help me choose and set up worker models",
-      "Record my results from this codex-on-crack trial"
+      "Record my results from this ATLAS trial"
     ],
-    "brandColor": "#E11D48",
     "capabilities": [
       "Read",
       "Write"

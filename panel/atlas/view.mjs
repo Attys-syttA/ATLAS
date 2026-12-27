@@ -93,14 +93,33 @@ function openStepLabel(r, stale) {
 }
 export function steps(r, stale) {
   if (!r.plan.length) return sub(r.counts?.total ? progress(r) : tr('Nincs rögzített terv.'));
-  return el('ol', 'steps' + (r.plan.length > 6 ? ' vertical' : ''), r.plan.map(s => {
+  const list = el('ol', 'steps snake', r.plan.map((s, i) => {
     const done = s.status === 'completed', open = s.status === 'in_progress';
     const now = open && !planLabel(r) && active(r, stale);
     const label = done ? tr('Kész') : open ? openStepLabel(r, stale) : s.status === 'pending' ? tr('Hátralévő') : tr('Ismeretlen');
-    const name = /^Plan step (\d+)$/.test(s.step) ? tr('{n}. lépés', { n: s.step.slice(10) }) : s.step;
+    const name = /^Plan step (\d+)$/.test(s.step) ? tr('{n}. lépés', { n: s.step.slice(10) }) : (i + 1) + '. ' + s.step;
     return el('li', done ? 'fin' : now ? 'cur' : 'todo',
       el('i', '', done ? icon('check') : now ? icon('run') : null), el('span', '', name, el('small', '', label)));
   }));
+  // Keep the ordered list in reading order. Measure its own space, including in an opened details panel.
+  let previous;
+  new ResizeObserver(([entry]) => {
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const capacity = Math.max(1, Math.floor(entry.contentRect.width / (7.5 * rem)));
+    const columns = Math.ceil(list.children.length / Math.ceil(list.children.length / capacity));
+    if (previous === columns) return;
+    previous = columns;
+    list.style.setProperty('--columns', columns);
+    list.classList.toggle('single', columns === 1);
+    Array.from(list.children).forEach((item, index) => {
+      const row = Math.floor(index / columns), offset = index % columns;
+      item.style.gridRow = row + 1;
+      item.style.gridColumn = row % 2 ? columns - offset : offset + 1;
+      item.classList.toggle('back', row % 2 === 1);
+      item.classList.toggle('turn', offset === columns - 1 && !!item.nextElementSibling);
+    });
+  }).observe(list);
+  return list;
 }
 export function progress(r) {
   const total = r.plan.length || r.counts?.total;

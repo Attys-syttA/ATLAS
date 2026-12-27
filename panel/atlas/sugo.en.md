@@ -2,11 +2,27 @@
 
 ## What is ATLAS? {#mire}
 
-ATLAS lets you follow the work of Codex, Claude, Antigravity and local models in one place. Start your programs, talk to agents, answer their questions and decide who can read your files.
+ATLAS brings project activity, tasks and conversations together. Select a picture in this guide to enlarge it. Press Esc to return to the text.
+
+> The pictures use sample data. The demo cannot launch programs or send messages. My workspace is read-only. In the registered dashboard, use Controls to manage connected work.
+
+![The Overview during work: Codex is on step five, Claude is helping, and two messages are waiting in the Inbox](attekintes)
 
 What the name stands for: **{{név}}**.
 
 {{oldalak}}
+
+### Do I need Codex on Crack?
+
+You do not need to install the original Codex on Crack (CoC). The EXE installs the standalone dashboard and Node.js. The demo needs no account. Live Codex chat requires a local Codex installation and a connected thread.
+
+See [ATLAS in Codex](#codexben) for the two optional plugins.
+
+### Faster restarts
+
+The registered dashboard saves a disposable index for metadata-only Codex sessions with summaries or at least 1 MiB of data. It reads the original log directly. The index contains event metadata, counters and offsets, without chat transcripts or tool payloads. Storage is limited to 4 MiB per session and 24 MiB overall. On Windows it lives in `%LOCALAPPDATA%\ATLAS-History`, elsewhere in `~/.atlas-history`. Close the dashboard before deleting this folder. ATLAS will rebuild it. Detailed sessions, the demo and the read-only workspace do not use this index.
+
+ATLAS builds on Codex on Crack by Ethan Rogers. T3 Code by T3 Tools informed task handoffs and usage tracking.
 
 > ATLAS runs on your computer. Only you can open its pages, and it never sends anything out on its own. You decide what an agent can access on the [Permissions](#rights) page.
 
@@ -28,14 +44,17 @@ What the name stands for: **{{név}}**.
 
 ## Parts of the screen {#kepernyo}
 
-- **Side menu.** The page icons. Hover over an icon to see the page name and a short description. The icon of the open page is lit. The ATLAS emblem opens this help. To go to the Overview, use its own icon.
-- **[[Repository]] and [[Codex thread]].** These two lists at the top narrow what you see. By default every repository and every thread is shown. Each repository shows its number of threads, and each thread shows the time of its last event.
-- **[[Refresh]].** Reloads the status right away.
-- **[[Appearance]].** Colours, text size and background. See [Appearance](#look).
-- **Status line below the buttons.** Shows when the panel last refreshed. If the connection drops, it tells you here too.
-- **[[Event log]] at the bottom.** You can expand it on any page to see the latest events.
+![The main parts of the panel, numbered](kepernyo)
 
-A thread can appear under more than one repository if it worked in several. The panel reads this from Codex's own commands. If it finds no such trace, the thread goes under [[No repository identified]].
+1. **Side menu.** Hover over an icon to see its name. The ATLAS emblem at the top opens this help.
+2. **[[Repository]] and [[Codex thread]].** These two lists narrow down what you see. If something you saw a moment ago has disappeared, check here first.
+3. **[[Refresh]].** Reads everything again right now.
+4. **[[Appearance]].** Colours, text size, background. More about it here: [Appearance](#look).
+5. **Status line.** Shows when the panel last refreshed. If the connection drops, this is where you will read about it.
+6. **[[Event log]].** You can open it on any page to see what happened in the last few minutes.
+
+? Why do I see the same thread under two repositories?
+Because it worked in both. The panel reads this from Codex's own commands. If there is no such trace, you will find the thread under [[No repository identified]].
 
 ## Common terms {#szavak}
 
@@ -51,9 +70,33 @@ A thread can appear under more than one repository if it worked in several. The 
 | Local model | An AI model that runs in Ollama on your own computer. Nothing you give it leaves your computer. |
 | Token | The unit agents use to measure text. Roughly one syllable of text. |
 
+## ATLAS in the Codex app {#codexben}
+
+To list ATLAS in Codex, open Start → ATLAS → ATLAS – Codex plugins. You need a plugin-capable Codex CLI on PATH. Choose 1 to install or update ATLAS, or 2 to include ATLAS Control Panel. Restart Codex and look under installed plugins.
+
+![Guide to the two plugins in the atlas marketplace](bovitmenyek)
+
+Switching from CoC? ATLAS uses the separate `atlas` marketplace. Both generations expose the same commands. Disable the old core and panel plugins before switching. Toggling just one skill is insufficient. See INSTALL-IN-CODEX.md for migration and rollback.
+
+### Coordinate work with ATLAS
+
+ATLAS coordinates the work and checks the result. Use **Plan** to review how a task could be divided before deciding. Use **Setup** to choose a worker and additional roles.
+
+![The three ATLAS skills](bovitmeny-munka)
+
+### Review work with ATLAS Control Panel
+
+The agent can report progress and submit evidence through the **atlas-panel** MCP server. You decide whether to accept the result. Look for **Attys** as the developer of both plugins.
+
+![ATLAS Control Panel and the atlas-panel connection](bovitmeny-panel)
+
 # Pages
 
 ## Launch {#launch}
+
+> Explore this page with sample data in the demo. This page cannot perform live actions in the public edition. Start local programs separately.
+
+![The demo launcher with sample data](inditas)
 
 Starts your daily programs with one button and shows which of them are working. Only you can start programs from here. Agents cannot.
 
@@ -77,6 +120,16 @@ The home page. At a glance you can see who is working, on what, and what is wait
 
 In Details, **11/4096** means the panel has indexed 11 history summaries out of a capacity of 4096. Green indicates that reading has finished. When the index is full, the oldest entries drop out first. The original log stays intact.
 
+### How to read the plan
+
+A green tick is done, the blue sign is the current step, and an empty circle is still to come.
+
+![In a wide window the plan runs along a single line](terv)
+
+When it does not fit on one line, the path bends like a snake: read the second row from right to left and the third from left to right again. If you are not sure, follow the numbers.
+
+![The same plan in a narrower space, in three rows](tervkigyo)
+
 ### Cards
 
 Every agent has a card. Click it to show the details below: the task, the steps of the work plan, the latest change, the model and the tokens used. On the card of an added agent, the [[Open Chat]] button takes you to the conversation.
@@ -99,6 +152,10 @@ Every agent has a card. Click it to show the details below: the task, the steps 
 
 ## Jobs {#work}
 
+> Explore this page with sample data in the demo. This page cannot perform live actions in the public edition.
+
+![A finished job. Codex called two companion agents, and only your decision is missing](munkak)
+
 This page shows work handed to Codex from another conversation, for example from Dot. Each card follows the whole path: handed over, picked up by Codex, companion agent, result, your decision.
 
 1. Expand the [[Request]] row to read what was asked.
@@ -108,6 +165,10 @@ This page shows work handed to Codex from another conversation, for example from
 > The decision here is only your own mark. It does not send a message or start any work. To reply to Codex, use the [Approvals](#decision) page.
 
 ## Inbox {#posta}
+
+> Explore this page with sample data in the demo. This page cannot perform live actions in the public edition.
+
+![A saved message that Dot does not know about yet](postalada)
 
 Messages to and from Dot and Claude, exchanged through files. This helps when the other party cannot be reached directly from the panel. The panel cannot notify them itself, so you carry the notification over.
 
@@ -129,6 +190,8 @@ Start **ATLAS.cmd** and select **ChatGPT** or **OpenAI API** in Chat. The demo a
 
 Start **ATLAS.cmd --codex-chat** to enable the Codex card. Select a verified session connected with details enabled. See the README for the connection command. Chat shows up to 60 recent messages. Sending may start work with the thread's permissions. Do not resend a queued message. Answer interactive questions in Codex. Check billing, as another client may use a different allowance.
 
+![A finished turn with Codex. You can send a new message](codex)
+
 ### ChatGPT
 
 With the standard launcher, select **ChatGPT**, then **Prepare sign-in** and **Continue with ChatGPT**. Allow plan usage in the browser. Under **Manage usage and credits**, check your weekly limit. To use only your included allowance, turn off extra credit use for apps in ChatGPT. ATLAS cannot read that setting and never switches to a separate API key.
@@ -141,6 +204,8 @@ Open **History settings** to choose 2, 4, 6, 8 or 12 recent exchanges in full. B
 
 **Review requests** shows the extra usage before you approve. A summary request sends the previous summary if applicable and up to six older exchanges to the selected ChatGPT model. Long histories may require several steps, each approved separately. **Summarise and send** requests the summary and then the reply. A summary uses additional plan allowance and can incur charges with extra credits enabled. A failed summary stops the send. Check **Saved summary** for possible errors. The full local history remains available.
 
+![A saved conversation with ChatGPT](chatgpt)
+
 ### OpenAI API
 
 The **OpenAI API** card lets you rehearse locally at no cost. **Preview request** shows the selected model, up to six previous exchanges and the new text. **Run locally** produces a sample reply. Nothing is sent to OpenAI. The seventh exchange replaces the first. Clearing the rehearsal or closing the page removes this history. ChatGPT and Codex conversations stay separate.
@@ -150,6 +215,8 @@ Live use requires a separate local budget and an API key configured by the opera
 ### Other participants in the demo
 
 The other cards show sample conversations. The demo sends no messages to agents.
+
+![A conversation with Claude Code](cseveges)
 
 ### What can the agent see?
 
@@ -181,6 +248,10 @@ When writing is turned on, the agent writes to its own working copy. The changes
 
 ## Local work {#local}
 
+> Explore this page with sample data in the demo. This page cannot perform live actions in the public edition.
+
+![Review before saving. The copy is on the left, the replaced data on the right](helyi)
+
 Process files with a model running on your computer. Here the panel never gives the file to Codex or any other cloud agent. First, you need a local model on the [Agents](#agents) page.
 
 | Mode | When to choose it |
@@ -200,6 +271,8 @@ Supported formats: txt, md, csv, tsv, log, json, docx, xlsx. PDF and older doc o
 
 ## Approvals {#decision}
 
+> Explore this page with sample data in the demo. This page cannot perform live actions in the public edition. For live reviews, open Controls in the registered dashboard.
+
 Here you reply to Codex without opening the Codex app. Two kinds of items can appear: a question during work, and a report at the end of a turn.
 
 First, check which conversation you are replying to. The [[Codex thread]] list at the top or a card on the Overview selects it. In the [[All threads]] view, choose from the [[Questions and reports]] list.
@@ -212,6 +285,8 @@ First, check which conversation you are replying to. The [[Codex thread]] list a
 
 You can also answer in the conversation itself with the full code shown next to the option, for example: K4Q8-2. Answering in one place is enough. If two different answers arrive, the first one stands. The panel accepts answers for up to ten minutes. After that, answer in Codex.
 
+![Codex has stopped and is waiting for your decision](kerdes)
+
 ### Report at the end of a turn
 
 | Button | What happens |
@@ -221,6 +296,8 @@ You can also answer in the conversation itself with the full code shown next to 
 | [[Stop for now]] | Closes the decision without starting any work. It does not stop a task that is already running. |
 
 In an empty box, ((Tab)) copies in the suggested text. ((Enter)) sends, ((Shift + Enter)) starts a new line.
+
+![The report, with the place for your answer below it](jelentes)
 
 ### Attachments
 
@@ -243,6 +320,8 @@ The content of the images and text files reaches Codex along with your reply. Fi
 
 Shows how many tokens the Codex threads have used.
 
+![The usage of two threads, one below the other](fogyasztas)
+
 | Row | Meaning |
 | [[Direct input]] | What Codex has just read for the first time. |
 | [[Output]] | What Codex wrote. |
@@ -251,6 +330,10 @@ Shows how many tokens the Codex threads have used.
 “Partial measurement” means that not all data could be read from the log. [[Subscription limit]] shows [[Unknown]] because the providers supply no reliable data for it. The panel does not guess.
 
 ## Agents {#agents}
+
+> Explore this page with sample data in the demo. This page cannot perform live actions in the public edition.
+
+![Two added agents: a local model and Copilot](ugynokok)
 
 Your team. The three main agents are at the top, and [[Added agents]] are below.
 
@@ -264,6 +347,10 @@ Your team. The three main agents are at the top, and [[Added agents]] are below.
 - [[Cloud model: anything it receives leaves your computer]]: the panel uses this label for an Ollama model that does not run on your computer.
 
 ## Permissions {#rights}
+
+> Explore this page with sample data in the demo. This page cannot perform live actions in the public edition.
+
+![Claude Code may read the project and write to its own working copy. It cannot run commands](jogok)
 
 Here you decide who can read what. Everything is off by default, and turning something off takes effect immediately.
 
@@ -287,6 +374,8 @@ Never readable: folders and files whose names start with a dot, files whose name
 
 Everything that happened according to the panel, in time order: agent runs, chats and your own settings. The text of messages is not included.
 
+![The latest events, with the search at the top](naplo)
+
 - Type a word into [[Search the log]], for example a task code.
 - In the filter you can choose one agent, the [[Companion agents]] group or your own actions.
 - The latest 400 rows are shown at a time. The search also looks through older rows.
@@ -296,6 +385,10 @@ Everything that happened according to the panel, in time order: agent runs, chat
 ## Appearance {#look}
 
 Opens with the [[Appearance]] button. Every change shows right away, and this browser remembers it. The highlighted name shows your current setting.
+
+![The Appearance window](megjelenes)
+
+![Indigo, Petrol, Graphite, PowerShell, CMD and a light theme](palettak)
 
 {{választék}}
 
@@ -311,6 +404,8 @@ Opens with the [[Appearance]] button. Every change shows right away, and this br
 
 ? The tab says “Access denied. Press o in the launcher to reopen the panel.”
 You probably reloaded the tab, or the panel restarted. In the black window, type ((o)), then ((Enter)). Use the new tab that opens and close the old one.
+
+![The tab has lost its access](zarva)
 
 ? “Panel server unavailable.”
 The black window was closed or has stopped. Start it again with the `ATLAS-panel-inditas.cmd` file.
@@ -358,6 +453,8 @@ In the black window, type ((o)), then ((Enter)). If the new tab also shows the o
 - A model running on your computer does not send the text you give it anywhere.
 
 ## What's new {#ujdonsagok}
+
+In 2.2.10 the plan fits its available space. Saved conversations show the title first. Pictures in both languages can be enlarged.
 
 ### 27 December 2026
 

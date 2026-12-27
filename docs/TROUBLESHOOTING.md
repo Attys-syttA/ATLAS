@@ -14,7 +14,7 @@ experiments are not part of this package. The optional panel separately exposes
 To see exactly which skills a new session exposes to the model, run
 `codex debug prompt-input` and look for `codex-on-crack:`.
 
-Check that `codex plugin list` shows `codex-on-crack@codex-on-crack` as
+Check that `codex plugin list` shows `codex-on-crack@atlas` as
 `installed, enabled`. Fully quit and reopen the host app, then start a new
 session. Check custom `CODEX_HOME` locations and your client's plugin support
 before reinstalling.

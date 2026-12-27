@@ -1,13 +1,13 @@
 ---
 name: crack-panel
-description: Work with the opt-in codex-on-crack build panel. Report registered run and review status, submit new screenshot evidence for a registered review, and send the user to the panel to decide. Never record user feedback or visual approval yourself.
+description: Work with the opt-in ATLAS Control Panel. Report registered run and review status, submit new screenshot evidence for a registered review, and send the user to the panel to decide. Never record user feedback or visual approval yourself.
 ---
 
 # Build panel
 
 The panel shows registered codex-on-crack runs: phases, agents, activity,
 recorded usage, routes (configured versus verified), and visual reviews. The
-user opens it from the sidebar or a thread tab (**Codex on Crack**), or in a browser through the localhost fallback.
+user opens it from the sidebar or a thread tab (**ATLAS Control Panel**), or in a browser through the localhost fallback.
 
 ## Open the embedded view first
 

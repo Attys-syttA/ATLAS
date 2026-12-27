@@ -34,6 +34,11 @@ dialog.sugo[open]{display:flex;flex-direction:column}
 .sugo-valasztek{display:flex;flex-wrap:wrap;gap:.15rem .9rem}.sugo-valasztek .most{font-weight:700;color:var(--acc)}.sugo-valasztek .most::before{content:'✓ ' / ''}
 .sugo-rejtett{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .sugo details{border-top:1px solid var(--line);padding:.6rem 0}.sugo summary{cursor:pointer;font-weight:600}.sugo details p{margin:.5rem 0 .2rem 1.1rem}
+.sugo-kep{margin:1rem 0 1.1rem}.sugo-kep-gomb{display:block;max-width:100%;padding:0;border:1px solid var(--line2);border-radius:var(--rb,.5rem);overflow:hidden;background:var(--tile);cursor:zoom-in;line-height:0}
+.sugo-kep-gomb:hover{border-color:var(--acc)}.sugo-kep-gomb:focus-visible{outline:3px solid var(--acc);outline-offset:2px}.sugo-kep img{display:block;max-width:100%;height:auto}
+.sugo-kep figcaption{margin-top:.4rem;font-size:.9rem;line-height:1.45}
+dialog.sugo-kep-nagy{position:fixed;width:auto;max-width:98vw;max-height:98dvh;margin:auto;padding:.7rem;overflow:auto;cursor:zoom-out}dialog.sugo-kep-nagy figure{margin:0 0 .6rem}
+.sugo-kep-nagy img{display:block;width:auto;height:auto;max-width:100%;max-height:calc(98dvh - 8rem);margin:auto;border-radius:.3rem}.sugo-kep-nagy figcaption{max-width:60rem;margin:.6rem auto 0;text-align:center}.sugo-kep-nagy .btn{display:flex;margin:auto}
 ::highlight(sugo){background:var(--acc);color:var(--onacc)}
 #sugo-lap{display:none}
 @media (max-width:52rem){
@@ -62,5 +67,6 @@ dialog.sugo[open]{display:flex;flex-direction:column}
  #sugo-lap .sugo-jegyzet{border:0;border-left:3px solid #555;background:none;padding:.3rem .8rem}#sugo-lap h3 .btn,#sugo-lap .at,#sugo-lap .sugo-rejtett{display:none}
  #sugo-lap button{border:0;background:none;padding:0;font:inherit;color:#111;text-align:left}#sugo-lap .sugo-gomb{border:1px solid #888;background:none;padding:0 .3em}#sugo-lap kbd{border:1px solid #888;padding:0 .3em}
  #sugo-lap .sugo-oldalak{padding:0;list-style:none}#sugo-lap .sugo-oldalak .sub::before{content:' – '}#sugo-lap details>summary{list-style:none;font-weight:700}
+ #sugo-lap .sugo-kep{margin:.5rem 0;break-inside:avoid}#sugo-lap .sugo-kep img{display:block;max-width:100%;max-height:11cm;width:auto;height:auto}#sugo-lap figcaption{color:#333!important;font-size:9.5pt;margin-top:.15rem}
  #sugo-lap ul:not(.sugo-oldalak){list-style:disc;padding-left:1.4rem}#sugo-lap ol{list-style:decimal;padding-left:1.4rem}
 }

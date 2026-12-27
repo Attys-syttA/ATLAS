@@ -7,6 +7,8 @@ import { connectSession } from '../src/connect.mjs';
 import { registered } from '../atlas/atlas.mjs';
 import { preview } from '../atlas/bemutato.mjs';
 import { workspace } from '../atlas/sajat.mjs';
+import { marks, parse } from '../atlas/sugo.mjs';
+import { translate } from '../atlas/szotar.mjs';
 import { publicFiles } from '../atlas/felulet.mjs';
 
 function folder(t) {
@@ -53,9 +55,10 @@ test('a registered session reaches the live overview without exposing the source
   fs.mkdirSync(dir);
   const row = (type, payload) => JSON.stringify({ type, payload, timestamp: '2026-10-02T00:00:00Z' }) + '\n';
   fs.writeFileSync(file, row('session_meta', { id: 'test-thread', cwd: dir, source: 'cli' }) +
-    row('event_msg', { type: 'task_started' }));
+    row('event_msg', { type: 'task_started' }) + row('compacted', { message: 'Older summary' }));
   connectSession({ workspace: dir, file, configPath, details: false, label: 'Test session' });
-  const web = await registered(configPath);
+  const historyDir = path.join(root, 'history');
+  const web = await registered(configPath, { historyDir });
   t.after(web.close);
   const response = await request(web, '/api/atlas');
   assert.equal(response.status, 200);
@@ -63,6 +66,14 @@ test('a registered session reaches the live overview without exposing the source
   assert.equal(data.projects[0].runs[0].label, 'Test session');
   assert.equal(data.projects[0].runs[0].repos[0].name, data.repos[0].name);
   assert.ok(!JSON.stringify(data).includes('example.jsonl'));
+  assert.equal(data.projects[0].runs[0].historyIndex.retained, 1);
+  assert.equal(fs.readdirSync(historyDir).filter(name => name.endsWith('.idx')).length, 1);
+  fs.appendFileSync(file, row('compacted', { message: 'New summary' }));
+  const reopened = await registered(configPath, { historyDir });
+  t.after(reopened.close);
+  const updated = await (await request(reopened, '/api/atlas')).json();
+  assert.equal(updated.projects[0].runs[0].historyIndex.retained, 2);
+  assert.doesNotMatch(JSON.stringify(updated), /Older summary|New summary|example\.jsonl/);
 });
 
 test('launcher tickets expire upon first use and cannot read state directly', async t => {
@@ -101,9 +112,44 @@ test('release profiles isolate controls, user files and mail', async t => {
 test('both help files and all browser assets ship with the core version and icon', () => {
   const read = file => fs.readFileSync(new URL('../atlas/' + file, import.meta.url), 'utf8');
   const headings = file => [...read(file).matchAll(/^## .+?\{#([\w-]+)\}/gm)].map(m => m[1]);
-  assert.equal(headings('sugo.en.md').length, 20);
+  assert.equal(headings('sugo.en.md').length, 21);
+  assert.ok(headings('sugo.md').includes('codexben'));
   assert.deepEqual(headings('sugo.md'), headings('sugo.en.md'));
   assert.ok(read('index.html').includes('<small>' + read('../../VERSION').trim() + '</small>'));
   assert.equal(read('ikonok/atlas.svg'), read('../src/ui/icon.svg'));
   for (const asset of publicFiles()) assert.ok(read(asset).length > 0, asset);
+});
+
+test('illustrated help covers public modes and ships complete image pairs', async t => {
+  const web = await preview();
+  t.after(web.close);
+  const sizes = await (await request(web, '/sugo-kepek.json')).json();
+  const names = Object.keys(sizes).sort();
+  assert.ok(names.includes('tervkigyo') && names.includes('bovitmenyek'));
+  assert.equal(translate('olvasta', 'en'), 'read');
+  const files = [];
+  for (const lang of ['hu', 'en']) {
+    const guide = await (await request(web, lang === 'hu' ? '/sugo.md' : '/sugo.en.md')).text();
+    assert.doesNotMatch(guide, /ATLAS Private|atlas-private|private-addons|47832/i);
+    assert.match(guide, /ATLAS Control Panel/);
+    assert.match(guide, /T3 Code/);
+    const chapters = parse(guide).flatMap(g => g.sections);
+    const pictures = chapters.flatMap(s => s.blocks).filter(b => b.kind === 'fig').map(b => b.name);
+    assert.deepEqual(pictures, marks(guide).pictures);
+    assert.deepEqual(pictures.sort(), names);
+    for (const link of marks(guide).links) assert.ok(chapters.some(c => c.id === link), link);
+    for (const name of names) {
+      const file = 'sugo-kepek/' + name + '.' + lang + '.webp';
+      files.push(file);
+      assert.ok(sizes[name][lang].every(n => Number.isInteger(n) && n > 0));
+      const response = await request(web, '/' + file);
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get('content-type'), /^image\/webp/);
+      const data = Buffer.from(await response.arrayBuffer());
+      assert.equal(data.toString('ascii', 8, 12), 'WEBP');
+      assert.doesNotMatch(data.toString('latin1'), /EXIF|XMP /);
+    }
+  }
+  assert.deepEqual(publicFiles().filter(f => f.startsWith('sugo-kepek/')).sort(), files.sort());
+  assert.equal((await request(web, '/sugo-kepek/unknown.hu.webp')).status, 404);
 });

@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "codex-on-crack-panel": {
+    "atlas-panel": {
       "command": "node",
       "args": ["./server/panel.mjs", "mcp"],
       "cwd": "."

@@ -1,6 +1,6 @@
 ---
 name: crack-setup
-description: Configure or change the approved worker models for codex-on-crack, inspect available models and compatibility, preview role files, or undo a setup. The user selects the lead in Codex. Setup preserves root settings, credentials, unrelated agents, and config.toml.
+description: Configure or change the approved worker models for ATLAS, inspect available models and compatibility, preview role files, or undo a setup. The user selects the lead in Codex. Setup preserves root settings, credentials, unrelated agents, and config.toml.
 ---
 
 # Choose workers; preserve the lead

@@ -1,6 +1,6 @@
 ---
 name: crack
-description: Lead substantial Codex builds with one configured implementation worker and lead acceptance. Use when the user requests codex-on-crack, names a model to delegate work to (including Opus 5.5 or Sonnet 5.5), asks to run subagents through Claude, or requests a lead/worker split. Keep host-only work direct; honor explicit external model choices. Workers must not invoke this orchestrator.
+description: Lead substantial Codex builds with one configured implementation worker and lead acceptance. Use when the user requests ATLAS or codex-on-crack, names a model to delegate work to (including Opus 5.5 or Sonnet 5.5), asks to run subagents through Claude, or requests a lead/worker split. Keep host-only work direct; honor explicit external model choices. Workers must not invoke this orchestrator.
 ---
 
 # Scope, delegate, accept

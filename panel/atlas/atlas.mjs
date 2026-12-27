@@ -1,3 +1,5 @@
+import os from 'node:os';
+import { historyCache } from '../src/history-cache.mjs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { localPanelController, defaultConfigPath } from '../src/cli.mjs';
@@ -11,9 +13,14 @@ import { serve, interact, chatPath } from './felulet.mjs';
 
 // The live dashboard and the control view share a verified controller.
 // Only the existing core handles registration, launches and review decisions.
-export async function registered(configPath = defaultConfigPath(), { openai = null, plan = openai ? null : planService(), codexChat = false } = {}) {
+export async function registered(configPath = defaultConfigPath(), { openai = null, plan = openai ? null : planService(), codexChat = false, historyDir } = {}) {
   if (openai && plan) throw Error('Choose a single account mode');
   const { controller, local } = localPanelController(configPath);
+  // Only the registered dashboard persists metadata. Demo and read-only profiles stay ephemeral.
+  const cacheRoot = historyDir ?? (process.platform === 'win32' && process.env.LOCALAPPDATA
+    ? path.join(process.env.LOCALAPPDATA, 'ATLAS-History')
+    : path.join(os.homedir(), '.atlas-history'));
+  controller.sessionObserver.historyCache = historyCache(cacheRoot, path.resolve(configPath));
   const codex = codexChat ? registeredCodex(configPath, local) : null;
   const chat = chatRoutes(plan, openai, codex);
   function close() {
@@ -76,7 +83,7 @@ if (import.meta.main) {
         if (!response.ok || !Array.isArray((await response.json()).projects)) throw Error('Check failed');
         console.log('ATLAS · OK');
       } finally { await web.close(); }
-    } else interact(web, 'ATLAS 2.2.9 · Vezérlőpult / Control Panel', values.headless);
+    } else interact(web, 'ATLAS 2.2.10 · Vezérlőpult / Control Panel', values.headless);
   } catch {
     console.error('Ellenőrizd a panel beállításait. / Check the panel configuration. For API mode check the local budget and key.');
     process.exitCode = 1;

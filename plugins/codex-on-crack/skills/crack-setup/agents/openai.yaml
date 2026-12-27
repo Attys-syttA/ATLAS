@@ -1,5 +1,8 @@
 interface:
-  display_name: "Crack Setup"
+  display_name: "ATLAS · Setup"
+  icon_small: "./assets/atlas.svg"
+  icon_large: "./assets/atlas.svg"
+  brand_color: "#0F3438"
   short_description: "Configure one builder, with optional extra roles."
   default_prompt: "Use $codex-on-crack:crack-setup to configure one compatible builder for my current setup."
 policy:

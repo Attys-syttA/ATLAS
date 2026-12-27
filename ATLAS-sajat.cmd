@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title ATLAS 2.2.9 - Sajat mappa / My workspace
+title ATLAS 2.2.10 - Sajat mappa / My workspace
 cd /d "%~dp0panel\atlas" || exit /b 1
 if "%~1"=="--check" (
   node sajat.mjs --check

@@ -17,13 +17,13 @@ test('manifest, MCP config, and skill are consistent', () => {
     assert.match(manifest[key], /^\.\//, `${key} is a ./ relative path`);
     assert.ok(fs.existsSync(path.join(PANEL_ROOT, manifest[key])), `${key} exists`);
   }
-  for (const key of ['composerIcon', 'logo']) assert.equal(manifest.interface[key],undefined, `${key} omitted for text-only branding`);
+  for (const key of ['composerIcon', 'logo']) assert.equal(manifest.interface[key], "./assets/atlas.svg");
   assert.ok(manifest.interface.defaultPrompt.length <= 3);
   for (const prompt of manifest.interface.defaultPrompt) assert.ok(prompt.length <= 128);
   assert.ok(!manifest.interface.capabilities.includes('Write'), 'the panel does not claim write capability');
 
   const mcp = readJson(path.join(PANEL_ROOT, '.mcp.json'));
-  const server = mcp.mcpServers['codex-on-crack-panel'];
+  const server = mcp.mcpServers['atlas-panel'];
   assert.equal(server.command, 'node');
   assert.equal(server.cwd, '.');
   assert.ok(fs.existsSync(path.join(PANEL_ROOT, server.args[0])), 'the declared server entry is built');

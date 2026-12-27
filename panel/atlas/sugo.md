@@ -18,11 +18,27 @@ Az új fejezet szabályai az OLVASSEL.md „Súgó” részében vannak.
 
 ## Mire jó az ATLAS? {#mire}
 
-Az ATLAS egy helyen mutatja, min dolgoznak az ügynökeid: a Codex, a Claude, az Antigravity és a gépeden futó modellek. Innen indíthatod a programjaidat, beszélhetsz az ügynökökkel, válaszolhatsz a kérdéseikre, és te döntöd el, ki mit olvashat.
+Az ATLAS egy helyen mutatja a csatlakoztatott projektek állapotát, a feladatokat és a beszélgetéseket. Kattints a súgó bármelyik képére a nagyításhoz. Az Esc billentyűvel visszatérhetsz a szöveghez.
+
+> A képek mintaadatokat mutatnak. A bemutatóban nem indulnak programok, és az ügynökök nem kapnak üzenetet. A Saját mappa nézet csak olvas. A regisztrált panelen a Vezérlés gombbal kezelheted a csatlakoztatott munkát.
+
+![Az Áttekintés munka közben: a Codex az ötödik lépésnél tart, a Claude segít neki, a Postaládában két levél vár](attekintes)
 
 A név jelentése: **{{név}}**.
 
 {{oldalak}}
+
+### Kell hozzá a Codex on Crack?
+
+Az eredeti Codex on Crack (CoC) külön telepítése nem szükséges. Az EXE telepíti az önálló panelt és a Node.js futtatókörnyezetet. A bemutató fiók nélkül is működik. Élő Codex-csevegéshez helyi Codex és csatlakoztatott szál kell.
+
+A két választható bővítményt a [Codex beállítása](#codexben) fejezet mutatja be.
+
+### Gyorsabb újraindítás
+
+A regisztrált panel közvetlenül az eredeti Codex-naplót olvassa. Ha a részletes naplózás ki van kapcsolva, az összefoglalót tartalmazó vagy legalább 1 MiB-os naplóhoz helyi mutatót ment. Indításkor ellenőrzi a forrást, érvényes mutató esetén csak a folytatást dolgozza fel. Legfeljebb a legutóbbi 4096 összefoglaló helyét őrzi meg. A mutató szálanként legfeljebb 4 MiB, összesen 24 MiB. Nem tartalmazza a beszélgetés szövegét.
+
+Az ATLAS Ethan Rogers Codex on Crack projektjére épül. A munkák átadásához és a használat követéséhez a T3 Tools T3 Code projektje is adott ötleteket.
 
 > Az ATLAS a te gépeden fut. A saját oldalait csak te nyithatod meg, és semmit nem küld el magától. Hogy egy ügynök mit kap meg, azt a [Jogosultságok](#rights) oldalon állítod.
 
@@ -44,14 +60,17 @@ A név jelentése: **{{név}}**.
 
 ## A képernyő részei {#kepernyo}
 
-- **Bal menü.** Az oldalak ikonjai. Ha fölé viszed az egeret, megjelenik az oldal neve és rövid leírása. Az éppen nyitott oldal ikonja világít. Az ATLAS-jel megnyitja a súgót. Az Áttekintéshez a saját ikonját válaszd.
-- **[[Repó]] és [[Codex-szál]].** A felső két lista szűkíti, mit látsz. Alapból minden repó és minden szál látszik. A Repó mellett a szálak száma, a szál mellett az utolsó esemény ideje áll.
-- **[[Frissítés]].** Most azonnal újraolvassa az állapotot.
-- **[[Megjelenés]].** Színek, betűméret, háttér. Lásd: [Megjelenés](#look).
-- **Állapotsor a gombok alatt.** Megmutatja, mikor frissült utoljára a panel. Ha megszakad a kapcsolat, azt is itt írja ki.
-- **[[Eseménynapló]] legalul.** Bármelyik oldalon lenyitható, és mutatja a legutóbbi eseményeket.
+![A panel fő részei, számozva](kepernyo)
 
-Egy szál több repónál is szerepelhet, ha többön dolgozott. A panel ezt a Codex saját parancsaiból olvassa ki. Ha nincs ilyen nyom, a szál a [[Nem köthető repóhoz]] részbe kerül.
+1. **Bal menü.** Vidd az egeret egy ikon fölé, és megjelenik a neve. Az ATLAS-jel legfelül ezt a súgót nyitja meg.
+2. **[[Repó]] és [[Codex-szál]].** Ezzel a két listával szűkítheted, mit látsz. Ha eltűnt valami, amit az előbb még láttál, először itt nézd meg, nincs-e szűrés.
+3. **[[Frissítés]].** Most rögtön újraolvas mindent.
+4. **[[Megjelenés]].** Színek, betűméret, háttér. Bővebben: [Megjelenés](#look).
+5. **Állapotsor.** Megmutatja, mikor frissült utoljára a panel. Ha megszakad a kapcsolat, azt is itt olvasod.
+6. **[[Eseménynapló]].** Bármelyik oldalon lenyithatod, és látod, mi történt az utóbbi percekben.
+
+? Miért látom ugyanazt a szálat két repónál is?
+Mert mindkettőben dolgozott. A panel ezt a Codex saját parancsaiból olvassa ki. Ha nincs ilyen nyom, a szálat a [[Nem köthető repóhoz]] részben találod.
 
 ## Néhány szó, amely sokszor előkerül {#szavak}
 
@@ -67,9 +86,33 @@ Egy szál több repónál is szerepelhet, ha többön dolgozott. A panel ezt a C
 | Helyi modell | A saját gépeden, az Ollamában futó mesterséges intelligencia. Amit kap, nem hagyja el a gépedet. |
 | Token | A szövegek mérőegysége az ügynököknél. Nagyjából egy szótagnyi szöveg. |
 
+## ATLAS a Codex alkalmazásban {#codexben}
+
+Ha a Codex bővítménylistájában is szeretnéd látni az ATLAS-t, a Start menü ATLAS mappájában indítsd el az ATLAS – Codex-bővítmények segédet. Ehhez a bővítményeket támogató Codex CLI szükséges a PATH-on. Az 1-es választás az ATLAS-t telepíti vagy frissíti, a 2-es az ATLAS Control Panelt is. Indítsd újra a Codexet, és a telepített bővítmények között keresd az ATLAS nevet.
+
+![Ábra az atlas piactér két bővítményéről](bovitmenyek)
+
+Átállás CoC-ról – Az `atlas` külön piactér. A régi és az új bővítmény azonos parancsokat használ. A váltás előtt kapcsold ki a teljes régi bővítményt és a hozzá tartozó panelbővítményt. Egyetlen készség kikapcsolása kevés. Az átállás lépéseit az INSTALL-IN-CODEX.md tartalmazza.
+
+### ATLAS a munka megosztásához
+
+Az ATLAS segít a munkát részekre bontani és ellenőrizni az eredményt. A **Plan** készséggel előbb áttekintheted a javasolt munkamegosztást. A **Setup** segítségével kiválaszthatod a segítőt és a további szerepeket.
+
+![Az ATLAS három készsége](bovitmeny-munka)
+
+### Visszajelzés az ATLAS Control Panel segítségével
+
+Az ügynök az **atlas-panel** MCP-kiszolgálón keresztül jelezheti az állapotát és bemutathatja az eredményt. A döntés a tiéd. A két bővítmény fejlesztőjeként az **Attys** nevet keresd.
+
+![Az ATLAS Control Panel és az atlas-panel kapcsolat](bovitmeny-panel)
+
 # Oldalak
 
 ## Indítás {#launch}
+
+> Ezt az oldalt a bemutatóban, mintaadatokkal nézheted meg. A nyilvános kiadásban itt nem végezhetsz éles műveletet. A helyi programokat külön indítsd el.
+
+![A bemutató indítási listája mintaadatokkal](inditas)
 
 A napi programjaidat indítja egy gombbal, és megmutatja, melyik működik. Indítani csak te tudsz innen, az ügynökök nem.
 
@@ -93,6 +136,16 @@ A kezdőlap. Egy pillantással látod, ki dolgozik, min, és mi vár rád.
 
 A Részletekben a **11/4096** például azt jelenti, hogy a panel 11 előzmény-összefoglaló helyét tartja nyilván a 4096 férőhelyből. A zöld szám jelzi, hogy a beolvasás befejeződött. Ha a mutató betelik, a legrégebbi helyek maradnak ki. Az eredeti napló változatlan.
 
+### Hogyan olvasd a munkatervet?
+
+A zöld pipa kész, a kék jel a mostani lépés, az üres kör még hátravan.
+
+![Széles ablakban a terv egyetlen sorban fut végig](terv)
+
+Ha nem fér ki egy sorba, a vonal kanyarodik, mint egy kígyó: a második sort jobbról balra olvasd, a harmadikat megint balról jobbra. Ha elbizonytalanodsz, a számok segítenek.
+
+![Ugyanaz a terv keskenyebb helyen, három sorban](tervkigyo)
+
 ### Kártyák
 
 Minden ügynöknek van egy kártyája. Kattints rá, és alatta megjelennek a részletei: a feladat, a munkaterv lépései, a legutóbbi változás, a modell és a felhasznált tokenek. A hozzáadott ügynökök kártyájáról a [[Csevegés megnyitása]] gomb a beszélgetéshez visz.
@@ -115,6 +168,10 @@ Minden ügynöknek van egy kártyája. Kattints rá, és alatta megjelennek a r�
 
 ## Munkák {#work}
 
+> Ezt az oldalt a bemutatóban, mintaadatokkal nézheted meg. A nyilvános kiadásban itt nem végezhetsz éles műveletet.
+
+![Egy elkészült munka. A Codex két társügynököt is hívott, már csak a döntésed hiányzik](munkak)
+
 Itt azok a munkák látszanak, amelyeket egy másik beszélgetésből, például a Dotból adtak át a Codexnek. Mindegyik kártyán végigkövetheted az utat: átadva, a Codex átvette, társügynök, eredmény, a te döntésed.
 
 1. A [[A kérés]] sort lenyitva elolvashatod, mit kértek.
@@ -124,6 +181,10 @@ Itt azok a munkák látszanak, amelyeket egy másik beszélgetésből, például
 > Itt a döntés a saját jelölésed. Nem küld üzenetet, és nem indít munkát. Ha válaszolni szeretnél a Codexnek, azt a [Jóváhagyások](#decision) oldalon teheted meg.
 
 ## Postaláda {#posta}
+
+> Ezt az oldalt a bemutatóban, mintaadatokkal nézheted meg. A nyilvános kiadásban itt nem végezhetsz éles műveletet.
+
+![Egy elmentett levél, amelyről a Dot még nem tud](postalada)
 
 Levelezés a Dottal és a Claude-dal, fájlokon keresztül. Akkor hasznos, ha a másik fél nem érhető el közvetlenül a panelről. A panel nem tud neki szólni, ezért az értesítést te viszed át.
 
@@ -145,6 +206,8 @@ Az **ATLAS.cmd** indítóval a Csevegésben válaszd a **ChatGPT** vagy az **Ope
 
 Az **ATLAS.cmd --codex-chat** indítás külön engedélyezi a Codex-kártyát. Csak az azonosított, részletesen csatlakoztatott szálak közül választhatsz. A csatlakoztatás parancsát a README tartalmazza. Legfeljebb az utolsó 60 üzenet látszik. A küldés új munkát indíthat a szál jogosultságaival. Ha sorba került, ne küldd el újra. A kérdésekre a Codexben válaszolj. Ellenőrizd a díjazást, mert egy másik ablak eltérő keretet használhat.
 
+![Egy lezárt kör a Codexszel. Küldhetsz új üzenetet](codex)
+
 ### ChatGPT
 
 Normál indítás után a **ChatGPT** kártyán válaszd a **Bejelentkezés előkészítése**, majd a **Folytatás a ChatGPT-vel** lehetőséget. Engedélyezd az előfizetés használatát a böngészőben. A **Keretek és kreditek kezelése** oldalon ellenőrizd a heti korlátot. Ha csak a csomagban foglalt keretet szeretnéd használni, tiltsd le az alkalmazások extra kreditfelhasználását. Az ATLAS ezt a beállítást nem látja. A külön API-kulcsra nem vált át.
@@ -157,6 +220,8 @@ Az **Előzmények beállításai** alatt választhatsz, hogy 2, 4, 6, 8 vagy 12 
 
 A **Kérések áttekintése** gombbal jóváhagyás előtt ellenőrizheted a többletfogyasztást. A kivonathoz a kiválasztott ChatGPT-modell megkapja a felhasználható korábbi összefoglalót és legfeljebb hat régebbi kört. Hosszú előzménynél több lépésre lehet szükség, mindegyiket külön hagyod jóvá. Az **Összefoglalás és küldés** előbb kivonatot, majd választ kér. A kivonat külön fogyaszt a keretből, és engedélyezett extra krediteknél pénzbe kerülhet. Ha az összefoglalás sikertelen, az új üzenet küldése megáll. A **Mentett összefoglaló** alatt ellenőrizheted a kivonatot, mert előfordulhat benne tévedés. Helyben a teljes előzmény megmarad.
 
+![Mentett beszélgetés a ChatGPT-vel](chatgpt)
+
 ### OpenAI API
 
 Az **OpenAI API** kártyán díjmentes helyi próbát végezhetsz. A **Kérés előnézete** megmutatja a választott modellt, legfeljebb hat korábbi próbakört és az új szöveget. A **Próbakör** helyi mintaválaszt ad. Semmi sem jut el az OpenAI-hoz. A hetedik kör az elsőt váltja fel. A próba törlésével vagy a lap bezárásával az itteni előzmény elvész. A ChatGPT és a Codex beszélgetései külön maradnak.
@@ -166,6 +231,8 @@ Az éles használathoz a panel gazdájának külön kell beállítania a helyi k
 ### A bemutató további beszélgetőtársai
 
 A többi kártyán mintabeszélgetéseket látsz. A bemutató nem küld üzenetet az ügynököknek.
+
+![Beszélgetés a Claude Code-dal](cseveges)
 
 ### Mit lát az ügynök?
 
@@ -197,6 +264,10 @@ Ha az írás be van kapcsolva, az ügynök a saját munkapéldányába ír. A v�
 
 ## Helyi munka {#local}
 
+> Ezt az oldalt a bemutatóban, mintaadatokkal nézheted meg. A nyilvános kiadásban itt nem végezhetsz éles műveletet.
+
+![Átnézés mentés előtt. Balra a másolat, jobbra az, amit a modell kicserélt](helyi)
+
 Fájlok feldolgozása a gépeden futó modellel. Itt a panel sem a Codexnek, sem más felhős ügynöknek nem adja oda a fájlt. Előbb kell egy helyi modell az [Ügynökök](#agents) oldalon.
 
 | Mód | Mikor válaszd? |
@@ -216,6 +287,8 @@ Feldolgozható: txt, md, csv, tsv, log, json, docx, xlsx. PDF és régi doc vagy
 
 ## Jóváhagyások {#decision}
 
+> Ezt az oldalt a bemutatóban, mintaadatokkal nézheted meg. A nyilvános kiadásban itt nem végezhetsz éles műveletet. Valódi felülvizsgálathoz a regisztrált panelen nyisd meg a Vezérlést.
+
 Itt válaszolsz a Codexnek anélkül, hogy megnyitnád a programját. Kétféle dolog jelenhet meg: kérdés munka közben, és jelentés egy kör végén.
 
 Előbb nézd meg, melyik beszélgetésnek válaszolsz. A felső [[Codex-szál]] lista vagy az Áttekintés egyik kártyája jelöli ki. A [[Minden szál]] nézetben a [[Kérdések és jelentések]] listából választasz.
@@ -228,6 +301,8 @@ Előbb nézd meg, melyik beszélgetésnek válaszolsz. A felső [[Codex-szál]] 
 
 A beszélgetésben is válaszolhatsz a lehetőség mellett látható teljes kóddal, például: K4Q8-2. Egy helyen elég. Ha két eltérő válasz érkezik, az első marad érvényben. A panel legfeljebb tíz percig fogadja a választ, utána a Codexben válaszolj.
 
+![A Codex megállt, és a döntésedre vár](kerdes)
+
 ### Jelentés a kör végén
 
 | Gomb | Mi történik? |
@@ -237,6 +312,8 @@ A beszélgetésben is válaszolhatsz a lehetőség mellett látható teljes kód
 | [[Egyelőre álljunk meg]] | Lezárja a döntést, és nem indul munka. Futó feladatot nem állít le. |
 
 Az üres mezőben a ((Tab)) átveszi a javasolt szöveget. ((Enter)) küld, ((Shift + Enter)) új sort kezd.
+
+![A jelentés, alatta a válaszod helye](jelentes)
 
 ### Csatolmányok
 
@@ -259,6 +336,8 @@ A képek és a szövegfájlok tartalma a válaszoddal együtt jut el a Codexhez.
 
 Megmutatja, mennyi tokent használtak a Codex-szálak.
 
+![Két szál fogyasztása egymás alatt](fogyasztas)
+
 | Sor | Mit jelent? |
 | [[Közvetlen bemenet]] | Amit a Codex most olvasott be először. |
 | [[Kimenet]] | Amit a Codex írt. |
@@ -267,6 +346,10 @@ Megmutatja, mennyi tokent használtak a Codex-szálak.
 A „részleges mérés” azt jelenti, hogy a naplóból nem minden adat olvasható ki. Az [[Előfizetési keret]] azért [[Ismeretlen]], mert a szolgáltatóktól nincs hozzá hiteles adat. A panel ilyenkor nem találgat.
 
 ## Ügynökök {#agents}
+
+> Ezt az oldalt a bemutatóban, mintaadatokkal nézheted meg. A nyilvános kiadásban itt nem végezhetsz éles műveletet.
+
+![Két hozzáadott ügynök: egy helyi modell és a Copilot](ugynokok)
 
 A csapatod. Felül a három fő ügynök, alul a [[Hozzáadott ügynökök]].
 
@@ -280,6 +363,10 @@ A csapatod. Felül a három fő ügynök, alul a [[Hozzáadott ügynökök]].
 - [[Felhős modell: amit kap, elhagyja a gépedet]]: így jelöli a panel azt az Ollama-modellt, amelyik nem nálad fut.
 
 ## Jogosultságok {#rights}
+
+> Ezt az oldalt a bemutatóban, mintaadatokkal nézheted meg. A nyilvános kiadásban itt nem végezhetsz éles műveletet.
+
+![A Claude Code olvashatja a projektet, és a saját munkapéldányába írhat. Parancsot nem futtathat](jogok)
 
 Itt döntöd el, ki mit olvashat. Alapból minden ki van kapcsolva, és a kikapcsolás azonnal érvényes.
 
@@ -303,6 +390,8 @@ Sosem olvasható: a ponttal kezdődő mappák és fájlok, a jelszóra vagy kulc
 
 Minden, ami a panel szerint történt, időrendben: az ügynökök futásai, a csevegések és a saját beállításaid. Az üzenetek szövege nem kerül bele.
 
+![A legutóbbi események, felül a keresővel](naplo)
+
 - A [[Keresés a naplóban]] mezőbe írj egy szót, például egy feladat kódját.
 - A szűrőben választhatsz egy ügynököt, a [[Társügynökök]] csoportot vagy a saját lépéseidet.
 - Egyszerre a legutóbbi 400 sor látszik. A keresés a régebbiekben is néz.
@@ -312,6 +401,10 @@ Minden, ami a panel szerint történt, időrendben: az ügynökök futásai, a c
 ## Megjelenés {#look}
 
 A [[Megjelenés]] gombbal nyílik. Minden változás azonnal látszik, és megmarad ebben a böngészőben. A kiemelt név mutatja, mi van most beállítva nálad.
+
+![A Megjelenés ablak](megjelenes)
+
+![Indigókék, Petrolzöld, Grafitszürke, PowerShell, CMD és egy világos téma](palettak)
 
 {{választék}}
 
@@ -327,6 +420,8 @@ A [[Megjelenés]] gombbal nyílik. Minden változás azonnal látszik, és megma
 
 ? A lap azt írja: „Nincs hozzáférés”.
 A lapot valószínűleg újratöltötted, vagy a panel újraindult. A fekete ablakban írd be: ((o)), majd ((Enter)). A megnyíló új lapot használd, a régit zárd be.
+
+![A lap elveszítette a hozzáférését](zarva)
 
 ? „A panel kiszolgálója nem érhető el.”
 A fekete ablak bezárult vagy leállt. Indítsd el újra az `ATLAS-panel-inditas.cmd` fájllal.
@@ -374,6 +469,8 @@ A fekete ablakban ((o)), majd ((Enter)). Ha az új lap is a régi, állítsd le 
 - A gépeden futó modell a neki adott szöveget nem küldi el sehová.
 
 ## Újdonságok {#ujdonsagok}
+
+A 2.2.10-es kiadásban a munkaterv a rendelkezésére álló helyhez igazodik. A mentett beszélgetéseknél a cím került előre. A súgó képeit mindkét nyelven kinagyíthatod.
 
 ### 2026. december 27.
 

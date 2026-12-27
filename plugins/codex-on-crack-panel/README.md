@@ -102,7 +102,7 @@ In a scratch home first:
 
 ```sh
 CODEX_HOME=/absolute/scratch-home codex plugin marketplace add /absolute/ATLAS
-CODEX_HOME=/absolute/scratch-home codex plugin add codex-on-crack-panel@codex-on-crack
+CODEX_HOME=/absolute/scratch-home codex plugin add codex-on-crack-panel@atlas
 ```
 
 The server reads its configuration from `$CRACK_PANEL_CONFIG`, then

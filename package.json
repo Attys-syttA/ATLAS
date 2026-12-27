@@ -1,6 +1,6 @@
 {
   "name": "codex-on-crack",
-  "version": "2.2.9",
+  "version": "2.2.10",
   "private": true,
   "type": "module",
   "description": "Coordinate configured models from Codex with planning, delegation, visual review, and recorded activity.",

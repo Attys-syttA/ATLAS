@@ -57,6 +57,8 @@ panel.
 
 ## Integration and design references
 
+[T3 Code v0.1.16](https://github.com/pingdotgg/t3code/tree/64fe9a63cd58b36bf61ef950796c1a2f7fcfcbff) by T3 Tools Inc. informed the design of task handoffs, model selection and usage tracking. [MIT licence](https://github.com/pingdotgg/t3code/blob/64fe9a63cd58b36bf61ef950796c1a2f7fcfcbff/LICENSE).
+
 The [README reference list](README.md#integration-and-design-references)
 credits the vendor interfaces and the design methods behind the distribution.
 The Codex, Claude Code, Antigravity, Docker, model-provider and OpenCode
