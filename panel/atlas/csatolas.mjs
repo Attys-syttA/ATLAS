@@ -55,6 +55,7 @@ export function statusWindow({ threads, read }) {
     target = into;
     head.textContent = into ? tr('Állapot csatolása') : tr('Állapot másolása');
     action.textContent = into?.label ?? tr('Másolás');
+    action.dataset.tip = into ? tr('Összegzés beillesztése a piszkozatba') : tr('Állapotösszegzés másolása vágólapra');
     options(key);
     box.showModal();
     void fill();

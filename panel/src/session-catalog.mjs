@@ -4,7 +4,7 @@ import path from 'node:path';
 import { setImmediate } from 'node:timers/promises';
 import { PanelError } from './paths.mjs';
 import { detectedWorkspace } from './connect.mjs';
-import { CATALOG_HEADER_BYTES, DEFAULT_SESSION_LABEL, codexSessionHome, indexedSessionTitles, isThreadId, openCatalogSession, sessionForThread, shortSessionLabel, workspaceKey } from './session-source.mjs';
+import { CATALOG_HEADER_BYTES, MAX_HEADER_BYTES, DEFAULT_SESSION_LABEL, codexSessionHome, indexedSessionTitles, isThreadId, openCatalogSession, sessionForThread, shortSessionLabel, workspaceKey } from './session-source.mjs';
 
 const PAGE_SIZE = 20;
 export const MAX_SELECTIONS = 50;
@@ -106,7 +106,7 @@ function readCandidate(source, now) {
       reliable: opened.reliableIdentity, bytes: opened.bytesRead,
       project: shortSessionLabel(path.basename(opened.cwd)) || 'Unknown project',
       projectCode: digest(key).slice(0, 8),
-      role: opened.role,
+      role: opened.role, batch: opened.batch,
       status: source.archived ? 'archived' : now - Date.parse(opened.updatedAt) <= ACTIVITY_MS
         && Date.parse(opened.updatedAt) <= now + 60_000 ? 'recent' : 'unknown',
       createdAt: safeTime(opened.createdAt), updatedAt: opened.updatedAt,
@@ -126,26 +126,36 @@ function indexedTitles(home, rows) {
   return indexedSessionTitles(home, new Set(rows.filter((row) => row.reliable).map((row) => row.id)));
 }
 
-async function scan(home, days, now) {
+async function scan(home, days, now, accept = null, current = null, cutoff = null) {
   const range = { min: dateKey(now - (days - 1) * DAY_MS), max: dateKey(now + DAY_MS) };
   const counts = { entries: 0, inspected: 0, bytes: 0, skipped: 0, reason: null };
   const rows = [];
   if (home) {
     for (const [dir, depth] of [['sessions', 3], ['archived_sessions', 0]]) {
+      if (accept && depth === 0) continue;
       for (const file of rollouts(path.join(home, dir), depth, range, counts)) {
         if (counts.inspected >= MAX_CANDIDATES) { counts.reason = 'candidate-limit'; break; }
-        const limit = CATALOG_HEADER_BYTES;
-        if (MAX_HEADERS - counts.bytes < limit) { counts.reason = 'header-limit'; break; }
+        if (current && !current()) throw Error('revoked');
+        if (accept) {
+          // A resumed thread can live under an older creation date.
+          try {
+            const info = fs.lstatSync(file);
+            if (!info.isFile() || info.mtimeMs <= cutoff) continue;
+          } catch { counts.skipped++; continue; }
+        }
+        const limit = accept ? Math.min(MAX_HEADER_BYTES, MAX_HEADERS - counts.bytes) : CATALOG_HEADER_BYTES;
+        if (MAX_HEADERS - counts.bytes < CATALOG_HEADER_BYTES) { counts.reason = 'header-limit'; break; }
         const row = readCandidate({ ...checkedPath(home, file), limit }, now);
         counts.bytes += row.bytes;
         counts.inspected++;
-        rows.push(row);
+        if (accept && !row.reliable) counts.skipped++;
+        if (!accept || accept(row)) rows.push(row);
         if (counts.inspected % 16 === 0) await setImmediate();
       }
       if (counts.reason) break;
     }
   }
-  return { rows, titles: indexedTitles(home, rows), coverage: { days, ...counts, homeAvailable: home !== null } };
+  return { rows, titles: accept ? null : indexedTitles(home, rows), coverage: { days, ...counts, homeAvailable: home !== null } };
 }
 
 function selectionKey(view) {
@@ -161,6 +171,14 @@ function normalizeQuery(options) {
     || !['', 'host', 'native-worker', 'unknown'].includes(role)
     || !['all', 'new', 'registered'].includes(registration)) throw bad('The selection filters are not valid.');
   return { page, query: query.trim().toLowerCase(), project, state, role, registration };
+}
+
+// Reuse the bounded catalog walk, but never include archives or resolve titles
+// for other projects. SessionObserver supplies titles after identity checks.
+export function recentSessions(env, allowed, current, hours, now = Date.now()) {
+  const cutoff = now - hours * 3_600_000;
+  return scan(localHome(env), 30, now, row => row.reliable && row.role === 'host' &&
+    !row.batch && Date.parse(row.updatedAt) > cutoff && allowed(row.cwd), current, cutoff);
 }
 
 export class SessionCatalog {

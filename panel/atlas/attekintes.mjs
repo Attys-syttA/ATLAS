@@ -1,7 +1,7 @@
 import { tr, uiLocale, loading } from './allapot.mjs';
 // The overview: three agents side by side, the chosen one below them, then one shared timeline.
 // Everything here is arranged from the same reading as the other pages. Nothing is estimated.
-import { active, agents, detail, el, events, filters, go, icon, logo, mailCard, progress, row, runDetails, status, statusButton, steps, sub } from './view.mjs';
+import { active, agents, detail, el, events, filters, go, icon, logo, mailCard, names, progress, row, runDetails, status, statusButton, steps, sub } from './view.mjs';
 import { face, person } from './tagok-lap.mjs';
 import { jobText } from './helyi-lap.mjs';
 import { repoText, threadName } from './valaszto.mjs';
@@ -81,7 +81,7 @@ export function tick(root) {
 }
 function since(time, cls = 'sub') {
   const node = el('span', cls, ago(time));
-  if (time) { node.dataset.ago = time; node.title = new Date(time).toLocaleString(uiLocale); }
+  if (time) { node.dataset.ago = time; node.dataset.tip = new Date(time).toLocaleString(uiLocale); }
   return node;
 }
 const latest = r => r.events[0] && !loading(r) ? eventText({ ...r.events[0], source: r.agent }) : null;
@@ -110,7 +110,7 @@ function chosen(agent, runs, stale, availability) {
   const program = agent === 'Antigravity' && sub(tr('Helyi program · '), { 'available-unverified': tr('megtalálható'), unavailable: tr('nem található') }[availability] ?? tr('ismeretlen'), tr('. Ez önmagában nem igazol bírálatot.'));
   if (!r) return el('section', 'agd', el('h3', '', agent), sub(stale ? tr('Az állapot most nem elérhető. Az utolsó ismert adatban nem volt futás.') : tr('Nincs ismert futás a kiválasztott körben.')), program);
   const used = r.agent === 'Codex' && tokens([r]), change = latest(r);
-  const approval = agent === 'Codex' && go('decision', tr('Jóváhagyások ehhez a szálhoz'));
+  const approval = agent === 'Codex' && go('decision', tr('Jóváhagyások ehhez a szálhoz'), 'btn');
   if (approval) approval.dataset.session = r.id;
   const details = detail('fo-' + r.id, tr('Részletek'), runDetails(r, stale, { overview: true }));
   if (approval) details.firstChild.dataset.session = r.id;
@@ -238,12 +238,17 @@ export function home(data, state, head, waiting, filtered, extra) {
   const { runs } = data, { stale } = state, jobs = m => runs.filter(r => r.agent === 'Ollama' && r.model === m.model), members = Object.entries(state.members ?? {}).filter(([, a]) => a.member);
   const member = members.find(([id]) => id === state.picked), picked = member || agents.includes(state.picked) ? state.picked : 'Codex';
   const of = agent => runs.filter(r => r.agent === agent);
+  const outside = go('decision', tr('Összes jóváhagyás megnyitása szűrés nélkül'));
+  outside.dataset.allDecisions = '';
   return el('div', 'home', head, arranged([...agents.map(a => agentCard(a, of(a), stale, a === picked)), ...members.map(m => memberCard(m, m[0] === picked, jobs(m[1].member), stale))]),
     member ? chosenMember(member, jobs(member[1].member), stale) : chosen(picked, of(picked), stale, data.availability),
     shared(runs),
-    el('aside', 'rcol', state.mail && mailCard(state.mail), el('section', waiting.length ? 'ask hot' : 'ask', el('h2', '', tr('Jelentések és jóváhagyások')),
-      state.unanswered ? sub(tr('{n} friss Codex-jelentés', { n: state.unanswered })) : null,
-      el('b', '', waiting.length ? waiting.length + tr(' döntésre vár') : tr('Nincs függő döntés')),
-      waiting.slice(0, 3).map(r => sub(r.title)), go('decision', tr('Jelentések és ellenőrzések'))), spent(runs)),
+    el('aside', 'rcol', state.mail && mailCard(state.mail), el('section', waiting.length || state.outside ? 'ask hot' : 'ask', el('h2', '', tr('Jelentések és jóváhagyások')),
+      waiting.some(item => item.report) ? sub(tr('A lezárt köröknél is jelezhetsz vissza.')) : null,
+      el('b', '', waiting.length ? tr('{n} teendő', { n: waiting.length }) : state.outside ? tr('A kijelölésben nincs függő döntés') : tr('Nincs függő döntés')),
+      waiting.slice(0, 3).map(r => sub(r.title)), go('decision', tr('Jelentések és ellenőrzések')),
+      state.outside ? [sub(tr('{n} teendő a szűrésen kívül', { n: state.outside })), outside] : []),
+      (state.todo ?? []).map(({ page, count }) => el('section', 'ask hot', el('h2', '', names[page]),
+        el('b', '', tr('{n} teendő', { n: count })), go(page, tr('Megnyitás')))), spent(runs)),
     el('section', 'runs', el('h2', '', tr('Futások')), filters(state, false, extra), filtered.length ? filtered.map(r => row(r, stale, 'run-')) : sub(tr('Nincs találat.'))));
 }

@@ -176,6 +176,7 @@ export function createHandler({ controller, token, port, local = null, launcher 
       send(res, denial, { ok: false, error: `http_${denial}`, message: messages[denial] });
       return;
     }
+    if (api && !controller) return send(res, 403, { ok: false, error: 'profile_closed' });
     try {
       if (!api) {
         const asset = ASSETS.get(url.pathname);

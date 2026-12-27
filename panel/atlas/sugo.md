@@ -48,7 +48,7 @@ Az ATLAS Ethan Rogers Codex on Crack projektjére épül. A munkák átadásáho
 2. **Nézz körül az Áttekintésen.** A felső kártyák mutatják, ki dolgozik most. Egy kártyára kattintva lent látod a részleteit.
 3. **Figyeld a számokat a bal menüben.** Ha egy ikonon szám jelenik meg, ott valami rád vár: kérdés, új válasz, levél vagy átnézni való munka.
 4. **Beszélj egy ügynökkel** a [Csevegés](#chat) oldalon. Alapból semmilyen fájlodat nem látja.
-5. **Állítsd be a kinézetet** a [[Megjelenés]] gombbal. A választásod megmarad ebben a böngészőben.
+5. **Állítsd be a kinézetet** a [[Kinézet]] ikonnal. A választásod megmarad ebben a böngészőben.
 
 >! Ne az ((F5)) billentyűvel frissíts. Attól a lap elveszíti a hozzáférését, és újra meg kell nyitni. A [[Frissítés]] gomb mindig jó, és a panel magától is néhány másodpercenként frissül.
 
@@ -65,7 +65,7 @@ Az ATLAS Ethan Rogers Codex on Crack projektjére épül. A munkák átadásáho
 1. **Bal menü.** Vidd az egeret egy ikon fölé, és megjelenik a neve. Az ATLAS-jel legfelül ezt a súgót nyitja meg.
 2. **[[Repó]] és [[Codex-szál]].** Ezzel a két listával szűkítheted, mit látsz. Ha eltűnt valami, amit az előbb még láttál, először itt nézd meg, nincs-e szűrés.
 3. **[[Frissítés]].** Most rögtön újraolvas mindent.
-4. **[[Megjelenés]].** Színek, betűméret, háttér. Bővebben: [Megjelenés](#look).
+4. **[[Kinézet]].** A jobb szélső csúszkás ikon. Színek, betűméret, háttér. Bővebben: [Megjelenés](#look).
 5. **Állapotsor.** Megmutatja, mikor frissült utoljára a panel. Ha megszakad a kapcsolat, azt is itt olvasod.
 6. **[[Eseménynapló]].** Bármelyik oldalon lenyithatod, és látod, mi történt az utóbbi percekben.
 
@@ -131,6 +131,14 @@ Indítás közben a [[A többit ne indítsa]] gomb megállítja a sort. Ami addi
 - Lent, a [[Codex- és MCP-folyamatok]] résznél látszik, ha két Codex van nyitva. Ez lehet szándékos, de ugyanazt a szálat ne használd kettőben egyszerre.
 
 ## Áttekintés {#home}
+
+### Munkamappa és automatikus felderítés
+
+A normál indításkor a választók üresek. Kattints a **Munkamappa** gombra, add meg a helyi mappa teljes útvonalát, majd válaszd a **Felderítés engedélyezése** gombot. A **Frissítés** azonnal újra megkeresi a repókat. Szál nélkül is választhatsz repót. A mappából indított, egyetlen repóhoz sem köthető beszélgetéseket a **Minden szál** nézetben találod.
+
+A panel a közvetlen almappákból legfeljebb 200 repót mutat. Ha nincs ilyen, a kiválasztott mappát magát ismerheti fel repóként. Az ATLAS az utolsó 30 napban indult főszálak közül alapból a 168 órán (7 napon) belül frissült 24 legfrissebbet mutatja. A Codex-szál melletti Szűrő gombbal módosíthatod az időablakot (1–720 óra) és a főszálak számát (1–100). A Mentés azonnal frissíti a listát. A panel újraindítás után is megjegyzi az értékeket. A közös mappában indított szálakat a naplózott parancsok és fájlmódosítások alapján kapcsolja a repókhoz. A rejtett mappák, hivatkozások, archívumok és társügynöki szálak kimaradnak. A regisztrált profil külön nyitható meg.
+
+A felderítés csak olvas. Az engedélyt a **Munkamappa** menüben vonhatod vissza, és a panel leállításakor is megszűnik. A **Regisztrált profil megnyitása** leállítja a felderítést. Ebben a profilban a korábban csatlakoztatott munkameneteket látod, és használhatod az Indítás és a Jóváhagyások menüpontot.
 
 A kezdőlap. Egy pillantással látod, ki dolgozik, min, és mi vár rád.
 
@@ -400,7 +408,7 @@ Minden, ami a panel szerint történt, időrendben: az ügynökök futásai, a c
 
 ## Megjelenés {#look}
 
-A [[Megjelenés]] gombbal nyílik. Minden változás azonnal látszik, és megmarad ebben a böngészőben. A kiemelt név mutatja, mi van most beállítva nálad.
+A [[Kinézet]] ikonnal nyílik. Minden változás azonnal látszik, és megmarad ebben a böngészőben. A kiemelt név mutatja, mi van most beállítva nálad.
 
 ![A Megjelenés ablak](megjelenes)
 
@@ -469,6 +477,8 @@ A fekete ablakban ((o)), majd ((Enter)). Ha az új lap is a régi, állítsd le 
 - A gépeden futó modell a neki adott szöveget nem küldi el sehová.
 
 ## Újdonságok {#ujdonsagok}
+
+A 2.2.13-ban a Szűrő gombbal módosíthatod a 168 órás időablakot és a 24 főszálas korlátot. Az oldalsáv jelzése a lap megnyitásakor eltűnik. Az Áttekintésen a színes szegély az ügy elintézéséig megmarad. A gombokhoz rövid magyarázatot kapsz, ha rájuk viszed az egeret vagy a Tab billentyűvel rájuk lépsz. A Munkamappa gombbal csak olvasásra engedélyezheted a felderítést. A regisztrált profil megnyitása külön választható.
 
 A 2.2.12-ben az Indítás és a Jóváhagyások a panelen belül érhetők el. A kiválasztott repó és beszélgetés megmarad.
 

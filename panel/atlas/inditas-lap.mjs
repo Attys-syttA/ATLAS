@@ -25,6 +25,8 @@ export function launchPage({ token, visible, changed = () => {} }) {
     return result;
   }
   const running = () => Boolean(data?.run && !data.run.ended);
+  const attention = () => data?.run?.ended ? data.run.steps
+    .filter(s => ['hiba', 'figyelj'].includes(s.state)).map(s => data.run.id + ':' + s.key) : [];
   function take(next) {
     const local = document.getElementById('local-launch-profile');
     rows = next.programs ?? (local ? JSON.parse(local.content.textContent) : []);
@@ -37,13 +39,13 @@ export function launchPage({ token, visible, changed = () => {} }) {
     const before = running();
     try { take(await api('allapot')); problem = ''; } catch (code) { problem = code; if (before) timer = setTimeout(follow, 3000); }
     draw();
-    if (before && !running()) changed();
+    if (!running()) changed();
   }
   async function act(route, body, focus) {
     if (busy) return;
     busy = true; problem = ''; draw();
     try { take(await api(route, body)); } catch (code) { problem = code; }
-    busy = false; draw();
+    busy = false; draw(); changed();
     if (focus) view.querySelector(focus)?.focus({ preventScroll: true });
   }
   // Looking at the programs takes a second or two. The page says when it looked, and does not repeat it by itself.
@@ -97,7 +99,7 @@ export function launchPage({ token, visible, changed = () => {} }) {
     go.id = 'ind-go'; go.disabled = running() || busy || !items.length || !data.ready;
     const halt = running() && !data.run.halt && data.run.steps.some(s => s.state === 'var') && button(tr('A többit ne indítsa'), () => void act('tobbit-ne', { id: data.run.id }));
     const look = button([icon('redo'), checking ? tr('Megnézem…') : tr('Ellenőrzés most')], () => void check()); look.id = 'ind-nez'; look.disabled = checking || running() || !data.ready;
-    const steps = data.run?.steps ?? [], bad = steps.filter(s => ['hiba', 'figyelj'].includes(s.state)).length;
+    const bad = attention().length;
     const sum = data.run?.ended ? el('p', 'note ' + (bad ? 'bad' : 'jo'), bad ? tr('Az indítás befejeződött, de ') + bad + tr(' sort nézz meg lent.') : data.run.halt ? tr('Az indítást megállítottad. Ami már elindult, az fut tovább.') : tr('Minden rendben, amit kijelöltél.')) : null;
     sum?.setAttribute('role', 'status');
     view.replaceChildren(el('header', 'hh', el('h2', '', tr('Indítás')), el('p', '', tr('Indítani csak te tudsz innen, az ügynökök nem.'))),
@@ -108,5 +110,5 @@ export function launchPage({ token, visible, changed = () => {} }) {
     if (focus) view.querySelector('#' + CSS.escape(focus))?.focus({ preventScroll: true });
   }
   draw();
-  return { view, load };
+  return { view, load, attention };
 }

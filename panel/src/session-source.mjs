@@ -6,7 +6,7 @@ import { readVerifiedSync } from './paths.mjs';
 const SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const THREAD_ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const READ_FLAGS = fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0) | (fs.constants.O_NONBLOCK ?? 0);
-const MAX_HEADER_BYTES = 1024 * 1024;
+export const MAX_HEADER_BYTES = 1024 * 1024;
 const MAX_TITLE_INDEX_BYTES = 1024 * 1024;
 export const HEADER_CHUNK_BYTES = 4 * 1024;
 export const DEFAULT_SESSION_LABEL = 'Codex session';
@@ -191,7 +191,7 @@ export function openCatalogSession(file, pinnedId, limit = CATALOG_HEADER_BYTES)
   return {
     id: source.id,
     cwd: source.meta.cwd,
-    role: sessionRole(source.meta.source),
+    role: sessionRole(source.meta.source), batch: source.meta.source === 'exec',
     createdAt: source.meta.timestamp,
     model: source.meta.model,
     updatedAt: new Date(Number(source.stat.mtimeMs)).toISOString(),

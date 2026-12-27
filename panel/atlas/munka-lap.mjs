@@ -26,7 +26,7 @@ export function stages(t, now = Date.now()) {
   ];
 }
 
-export function workPage({ token, visible }) {
+export function workPage({ token, visible, changed = () => {} }) {
   let data = null, problem = 'loading', busy = false, timer, shown = '';
   const view = el('div', 'chat munkak');
   async function api(route, body) {
@@ -51,6 +51,7 @@ export function workPage({ token, visible }) {
     try { data = await api(route, body); problem = ''; } catch (code) { problem = code; }
     busy = false;
     draw();
+    if (!problem) changed();
     view.querySelector('[data-turn="' + body.turn + '"] .acts .btn')?.focus();
   };
   const button = (text, run, cls = 'btn') => { const b = el('button', cls, text); b.type = 'button'; b.onclick = run; return b; };

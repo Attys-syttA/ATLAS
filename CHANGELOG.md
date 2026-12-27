@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.13
+
+- Sidebar badges mark unseen items. Overview cards stay highlighted until the item is resolved.
+- Short explanations appear on hover and keyboard focus. Open approvals directly for the selected thread.
+
+- Set the activity window and main thread limit from the Codex thread selector. Defaults are 168 hours and 24 threads. Both settings persist locally.
+
+- Discover repositories directly inside an allowed workspace without recursively scanning projects. The read-only selector links recent main threads to repositories using their working directories, commands and file changes. Local registrations open separately.
+
 ## 2.2.12
 
 - Launch configured tasks and review submissions directly from the ATLAS sidebar. The dashboard keeps your project, thread and appearance settings.

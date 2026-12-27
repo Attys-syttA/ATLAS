@@ -85,7 +85,7 @@ function copier(label, make, cls, small, after) {
     b.replaceChildren(icon('check'), tr('Másolva')); b.classList.add('good');
     b.back = setTimeout(() => { b.replaceChildren(...plain); b.classList.remove('good'); after?.(); }, 1600);
   }, cls);
-  if (small) { b.title = label; b.setAttribute('aria-label', label); }
+  if (small) { b.setAttribute('aria-label', label); }
   return b;
 }
 
@@ -268,7 +268,7 @@ function apiPreview(req, quote) {
   });
 }
 
-function planRoom(token) {
+function planRoom(token, arrived) {
   const text = el('textarea'), log = el('div', 'log'), models = el('select'), accounts = el('select');
   const message = el('p', 'warning'), active = el('b'), open = el('a', 'btn pri', tr('Folytatás a ChatGPT-vel'));
   const usage = el('a', 'lnk', tr('Keretek és kreditek kezelése'));
@@ -414,7 +414,7 @@ function planRoom(token) {
   }
   function showSelection(id) {
     chats.value = id;
-    chats.title = chats.selectedOptions[0]?.textContent ?? '';
+    chats.dataset.tip = chats.selectedOptions[0]?.textContent ?? '';
   }
   function swap(id, result) {
     loadMemory(result?.memory);
@@ -510,6 +510,7 @@ function planRoom(token) {
       }
       const result = await providerCall('send', { ...base, settings: settings(), draft });
       message.textContent = '';
+      if (!view.isConnected || document.hidden) arrived('chatgpt-plan');
       drafts.delete(chat); text.value = '';
       if (result.unsaved) {
         log.append(...bubbles({ question: draft, answer: result.answer }));
@@ -605,7 +606,7 @@ function planRoom(token) {
   return { view, show: () => action(sync) };
 }
 
-function apiRoom(token) {
+function apiRoom(token, arrived) {
   async function local(route, data) {
     const response = await panelFetch('/api/openai/' + route, {
       method: data ? 'POST' : 'GET', cache: 'no-store', credentials: 'omit', redirect: 'error',
@@ -666,6 +667,7 @@ function apiRoom(token) {
           content: [{ type: 'output_text', text: tr('A kérés összeállt. A szöveged ezen a lapon maradt.') }] }] });
       }
       if (!answer) return;
+      if (!view.isConnected || document.hidden) arrived('openai-api');
       if (room.pairs.length === historyPairs) room.pairs.shift();
       room.pairs.push({ question: req.input.at(-1).content, answer, phase, model: req.model, amount });
       input.value = room.draft = ''; paint();
@@ -719,7 +721,7 @@ function apiRoom(token) {
 }
 
 export function chatroom({ token, changed, visible, attach, codexThread }) {
-  if (document.documentElement.hasAttribute('data-registered')) return registeredRooms(token);
+  if (document.documentElement.hasAttribute('data-registered')) return registeredRooms(token, changed);
   let data = null, problem = 'loading', selected = 'claude', timer, busy = false;
   const unread = new Set(), rooms = {};
   async function api(route, body) {
@@ -742,7 +744,7 @@ export function chatroom({ token, changed, visible, attach, codexThread }) {
   }
   const running = () => Object.values(data?.agents ?? {}).some(a => a.busy);
   function take(next) {
-    for (const [name, a] of Object.entries(next.agents)) if (data?.agents[name]?.busy && !a.busy && !(visible() && selected === name)) unread.add(name);
+    for (const [name, a] of Object.entries(next.agents)) if (data?.agents[name]?.busy && !a.busy && !(visible() && !document.hidden && selected === name)) unread.add(name);
     data = next; problem = '';
     for (const name of Object.keys(next.agents)) if (!rooms[name]) join(name);
     for (const name of Object.keys(rooms)) if (!next.agents[name]) { delete rooms[name]; buttons[name].b.remove(); delete buttons[name]; unread.delete(name); if (selected === name) selected = 'claude'; }
@@ -934,7 +936,7 @@ export function chatroom({ token, changed, visible, attach, codexThread }) {
           if (asking === c.id) return el('li', '', question(tr('Törlöd ezt a beszélgetést?'), name === 'claude' ? tr('Az ATLAS-ból végleg törlődik. A Claude Code saját másolata alapból 30 napig még a gépeden marad.') : tr('Az ATLAS-ból végleg törlődik.'), tr('Törlöm'), change('torol', c.id)));
           const open = button([el('b', '', c.title), el('span', 'sub', day(c.updated) + ' · ' + tr('{n} üzenet', { n: c.count }))], change('nyit', c.id), 'plain'), bin = button(icon('x'), ask(c.id), 'mini');
           open.setAttribute('aria-pressed', c.id === a.conversation); open.disabled = a.busy; bin.disabled = a.busy && c.id === a.conversation;
-          bin.title = tr('Törlés'); bin.setAttribute('aria-label', tr('Törlés: ') + c.title);
+          bin.setAttribute('aria-label', tr('Törlés: ') + c.title);
           return el('li', '', open, bin);
         })) : el('p', 'sub', tr('Még nincs elmentett beszélgetés.'))].filter(Boolean));
     }
@@ -1002,11 +1004,13 @@ export function chatroom({ token, changed, visible, attach, codexThread }) {
   }
   draw();
   if (!document.documentElement?.hasAttribute?.('data-workspace')) void load();
-  return { view, load, agents: () => data?.agents ?? {}, select(name) { if (rooms[name]) { selected = name; unread.delete(name); } }, unread: () => new Set([...unread, ...Object.entries(data?.agents ?? {}).filter(([, a]) => a.asks?.length || (!a.busy && a.drafts?.some(d => d.state !== 'kesz'))).map(([n]) => n)]).size, shown() { unread.delete(selected); draw(); } };
+  return { view, load, agents: () => data?.agents ?? {}, select(name) { if (rooms[name]) { selected = name; unread.delete(name); } }, unread: () => [...unread], shown() { unread.delete(selected); draw(); } };
 }
 
 // Registered mode has no private companion, mail or project adapters.
-function registeredRooms(token) {
+function registeredRooms(token, changed) {
+  const unread = new Set();
+  const arrived = name => { unread.add(name); changed(); };
   const cards = el('aside', 'plist'), slot = el('div', 'slot');
   const view = el('div', 'chat', el('div', 'pgrid', cards, slot));
   cards.setAttribute('aria-label', tr('Beszélgetőtárs'));
@@ -1022,6 +1026,7 @@ function registeredRooms(token) {
     const card = button([el('b', '', title), el('span', 'sub', caption)], () => {
       if (current === entry) return;
       current = entry;
+      if (unread.delete(id)) changed();
       for (const other of cards.children) other.setAttribute('aria-pressed', String(other === card));
       slot.replaceChildren(room.view);
       refresh();
@@ -1032,10 +1037,10 @@ function registeredRooms(token) {
     else card.setAttribute('aria-pressed', 'false');
   }
   const key = document.documentElement.hasAttribute('data-key-chat');
-  if (!key) add('chatgpt-plan', 'ChatGPT', tr('Előfizetés · API-kulcs nélkül'), planRoom(token));
+  if (!key) add('chatgpt-plan', 'ChatGPT', tr('Előfizetés · API-kulcs nélkül'), planRoom(token, arrived));
   if (document.documentElement.hasAttribute('data-codex-chat')) add('Codex', 'Codex', tr('Élő beszélgetés'), codexRoom(token));
   else cards.append(el('div', 'mail off', el('b', '', 'Codex'),
     el('span', 'sub', tr('Élő csevegéshez indítsd így: ATLAS.cmd --codex-chat'))));
-  add('openai-api', 'OpenAI API', key ? tr('Külön díjazás lehetséges') : tr('Helyi próba · Küldés nélkül'), apiRoom(token));
-  return { view, shown: refresh, unread: () => 0, agents: () => ({}), load: async () => {}, select() {} };
+  add('openai-api', 'OpenAI API', key ? tr('Külön díjazás lehetséges') : tr('Helyi próba · Küldés nélkül'), apiRoom(token, arrived));
+  return { view, shown() { unread.delete(current?.id); refresh(); }, unread: () => [...unread], agents: () => ({}), load: async () => {}, select() {} };
 }

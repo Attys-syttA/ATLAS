@@ -106,3 +106,44 @@ export function writeBrowserPreference(controller, set) {
   replaceDocument(controller.stateDir, setting.file, next);
   return next;
 }
+
+// Only the two display limits persist. Never store a folder grant or a thread ID.
+export const THREAD_DEFAULTS = Object.freeze({ hours: 168, count: 24 });
+const bounds = Object.freeze({ hours: 30 * 24, count: 100 });
+const filterFile = 'thread-filter.json';
+function validFilter(value) {
+  return Object.entries(bounds).every(([key, max]) =>
+    Number.isInteger(value?.[key]) && value[key] >= 1 && value[key] <= max);
+}
+
+export function threadFilter(directory) {
+  const saved = readDocument(directory, filterFile);
+  let current = saved?.schemaVersion === 1 && validFilter(saved)
+    ? { hours: saved.hours, count: saved.count } : THREAD_DEFAULTS;
+  return {
+    get value() { return current; },
+    async handle(req, send, body) {
+      if (req.method === 'POST') {
+        let next;
+        try { next = await body(req, Object.keys(bounds)); } catch { return send(400); }
+        if (!validFilter(next)) return send(400);
+        try {
+          // A fresh private project may not have its local settings parent yet.
+          if (!fs.existsSync(directory)) {
+            const parent = path.dirname(directory);
+            const base = fs.existsSync(parent) ? parent : path.dirname(parent);
+            if (fs.realpathSync.native(base) !== base) return send(409);
+            fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
+          }
+          const stat = fs.lstatSync(directory);
+          if (!stat.isDirectory() || stat.isSymbolicLink() ||
+              (process.getuid && stat.uid !== process.getuid()) ||
+              fs.realpathSync.native(directory) !== directory) return send(409);
+          replaceDocument(directory, filterFile, next);
+          current = Object.freeze(next);
+        } catch { return send(409); }
+      }
+      return send(200, JSON.stringify({ ...current, defaults: THREAD_DEFAULTS, bounds }));
+    }
+  };
+}

@@ -61,3 +61,28 @@ export function repoText(r) {
   if (!r.repos) return tr('Most nem ellenőrizhető');
   return (r.place ? [r.place + tr(' mappa')] : []).concat(r.repos.map(x => x.name + (x.calls ? ' (' + tr('{n} művelet', { n: x.calls }) + ')' : ''))).join(', ') || tr('Nem köthető repóhoz');
 }
+
+// The sidebar tracks visits, the overview tracks unresolved items. Never persist their contents.
+export function decisionItems(reviews, rows) {
+  const reportStates = ['question', 'desktop', 'unverified', 'waiting', 'interactive', 'unknown', 'failed'];
+  return [
+    ...reviews.filter(r => r.state === 'ready_for_review').map(r => ({
+      key: JSON.stringify(['review', r.id, r.revision]), title: r.title
+    })),
+    ...(rows ?? []).filter(r => reportStates.includes(r.state)).map(r => ({
+      key: JSON.stringify(['report', r.thread, r.turn, r.revision, r.state]), title: r.label,
+      report: r.state === 'waiting'
+    }))
+  ];
+}
+
+export function visitTracker() {
+  const seen = new Map();
+  return (page, keys, visible = []) => {
+    const current = new Set(keys);
+    const read = new Set(visible);
+    for (const key of seen.get(page) ?? []) if (current.has(key)) read.add(key);
+    seen.set(page, read);
+    return [...current].filter(key => !read.has(key)).length;
+  };
+}

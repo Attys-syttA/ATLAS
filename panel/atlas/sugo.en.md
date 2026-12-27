@@ -32,7 +32,7 @@ ATLAS builds on Codex on Crack by Ethan Rogers. T3 Code by T3 Tools informed tas
 2. **Look around the Overview.** The cards at the top show who is working right now. Click a card to see its details below.
 3. **Watch for numbers in the side menu.** A number on an icon means something there needs you: a question, a new reply, a message or work to review.
 4. **Talk to an agent** on the [Chat](#chat) page. By default it cannot see any of your files.
-5. **Set the look** with the [[Appearance]] button. This browser remembers your choice.
+5. **Set the look** with the [[Skin]] icon. This browser remembers your choice.
 
 >! Do not refresh with ((F5)). It makes the tab lose its access, and you will have to open the panel again. The [[Refresh]] button is always safe, and the panel also refreshes by itself every few seconds.
 
@@ -49,7 +49,7 @@ ATLAS builds on Codex on Crack by Ethan Rogers. T3 Code by T3 Tools informed tas
 1. **Side menu.** Hover over an icon to see its name. The ATLAS emblem at the top opens this help.
 2. **[[Repository]] and [[Codex thread]].** These two lists narrow down what you see. If something you saw a moment ago has disappeared, check here first.
 3. **[[Refresh]].** Reads everything again right now.
-4. **[[Appearance]].** Colours, text size, background. More about it here: [Appearance](#look).
+4. **[[Skin]].** The sliders icon on the far right. Colours, text size, background. More about it here: [Appearance](#look).
 5. **Status line.** Shows when the panel last refreshed. If the connection drops, this is where you will read about it.
 6. **[[Event log]].** You can open it on any page to see what happened in the last few minutes.
 
@@ -115,6 +115,14 @@ While programs are starting, the [[Do not launch the others]] button stops the q
 - Further down, the [[Codex and MCP processes]] section shows when two copies of Codex are open. That may be on purpose, but do not use the same thread in both at once.
 
 ## Overview {#home}
+
+### Workspace folder and automatic discovery
+
+The default dashboard starts with empty selectors. Choose **Workspace folder**, enter an absolute local path, then choose **Allow discovery**. **Refresh** scans for repositories immediately. Repositories without threads are selectable too. Use **All threads** to see conversations started in the folder outside a specific repository.
+
+ATLAS lists up to 200 repositories directly inside the selected folder. If there are none, it checks the selected folder itself. By default, ATLAS shows up to 24 main threads started in the past 30 days and updated in the last 168 hours (7 days), most recent first. Select Filter next to Codex thread to change the time window (1–720 hours) and the thread limit (1–100). Save refreshes the list immediately and keeps both settings across restarts. Commands and file changes in local logs link threads started in the shared folder to repositories. Hidden folders, links, archived sessions and subagent threads are excluded. The registered profile opens separately.
+
+Discovery is read-only. Revoke access under **Workspace folder** or stop the panel to end the grant. **Open registered profile** stops discovery and opens previously connected sessions. Use that profile for Launch and Approvals.
 
 The home page. At a glance you can see who is working, on what, and what is waiting for you.
 
@@ -384,7 +392,7 @@ Everything that happened according to the panel, in time order: agent runs, chat
 
 ## Appearance {#look}
 
-Opens with the [[Appearance]] button. Every change shows right away, and this browser remembers it. The highlighted name shows your current setting.
+Opens with the [[Skin]] icon. Every change shows right away, and this browser remembers it. The highlighted name shows your current setting.
 
 ![The Appearance window](megjelenes)
 
@@ -453,6 +461,8 @@ In the black window, type ((o)), then ((Enter)). If the new tab also shows the o
 - A model running on your computer does not send the text you give it anywhere.
 
 ## What's new {#ujdonsagok}
+
+In 2.2.13, Filter lets you change the default 168 hours and 24 main threads. Sidebar badges clear when you visit the page. The overview keeps the colored edge until you resolve the item. Focus a button or hover over it for a short explanation. Use Workspace folder to allow read-only discovery. Opening a registered profile is a separate choice.
 
 In 2.2.12, Launch and Approvals stay inside the dashboard and keep your project and thread selection.
 

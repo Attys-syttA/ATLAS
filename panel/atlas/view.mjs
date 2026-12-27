@@ -26,7 +26,6 @@ export function active(r, stale) {
 export const status = (r, stale) => loading(r) ? tr('Még tölt, nem ismert') : r.interrupted ? states.cancelled : running(r) && !active(r, stale) ? tr('Futás jelzett, aktivitás nem igazolt') : known(states, r.state);
 const time = t => t && Number.isFinite(Date.parse(t)) ? new Date(t).toLocaleString(uiLocale) : tr('Ismeretlen');
 const duration = n => Number.isFinite(n) ? (n / 1000).toLocaleString(uiLocale) + tr(' mp') : tr('Ismeretlen');
-const pending = reviews => reviews.filter(r => r.state === 'ready_for_review');
 export const idText = r => r.thread ?? (r.claimed ? r.claimed + tr(' (nem igazolt)') : r.id);
 const idLabel = r => r.label + ' · ' + idText(r) + (r.found ? ' · ' + (r.client ? r.client + ', ' : '') + tr('magától felismerve') : '');
 
@@ -86,8 +85,8 @@ export function detail(key, heading, ...body) {
   d.dataset.key = key;
   return d;
 }
-export function go(page, label) {
-  const b = el('button', 'lnk', label);
+export function go(page, label, style = 'lnk') {
+  const b = el('button', style, label);
   b.dataset.page = page;
   return b;
 }
@@ -288,14 +287,14 @@ export function mailCard({ problem, waiting, handed }) {
 export function render(view, data, state) {
   const { runs, reviews } = data;
   const { page, stale, agent, query } = state;
-  const waiting = pending(reviews);
+  const waiting = state.decisions ?? [];
   const match = (...values) => values.join(' ').toLocaleLowerCase(uiLocale).includes(query.toLocaleLowerCase(uiLocale));
   const selected = newest(runs.filter(r => agent === tr('Mind') || r.agent === agent));
   const filtered = selected.filter(r => match(r.id, r.thread ?? r.claimed ?? '', r.label, r.task, r.phase, status(r, stale)));
   const extra = runs.some(r => r.agent === 'Ollama') ? ['Ollama'] : [];
   const cards = agents.map(a => card(a, data, stale));
   const head = el('header', 'hh', title(page === 'home' ? tr('Ügynökök állapota') : names[page]),
-    el('p', '', runs.filter(r => active(r, stale)).length + (state.local?.stage === 'fut' ? 1 : 0) + tr(' aktív · ') + waiting.length + tr(' döntésre vár') +
+    el('p', '', runs.filter(r => active(r, stale)).length + (state.local?.stage === 'fut' ? 1 : 0) + tr(' aktív · ') + tr('{n} teendő', { n: waiting.length + (state.outside ?? 0) + (state.todo ?? []).reduce((n, item) => n + item.count, 0) }) +
       (state.mail && !state.mail.problem ? ' · ' + tr('{n} levél vár rád', { n: state.mail.waiting.length }) : '')));
   const own = state.own ?? [], log = events(runs, own), models = new Set(runs.filter(r => r.agent === 'Ollama' && r.model).map(r => r.id));
   // The runs that Codex gave to a local model stand under the name of the model, together with its chat.
@@ -317,7 +316,7 @@ export function render(view, data, state) {
 // The demo server independently implements only its fixed sample responses.
 export function panelFetch(url, options) {
   if (globalThis.document?.documentElement?.hasAttribute('data-preview') && options.method === 'POST'
-    && !(document.documentElement.hasAttribute('data-registered') && /^\/api\/(chatgpt|openai|codex|szal)\//.test(url))
+    && !(document.documentElement.hasAttribute('data-registered') && (url === '/api/folder' || url === '/api/thread-filter' || /^\/api\/(chatgpt|openai|codex|szal)\//.test(url)))
       && !['/api/dontes/olvas', '/api/inditas/ellenoriz'].includes(url)) {
     return Promise.resolve(Response.json({ error: 'preview' }, { status: 403 }));
   }
@@ -377,8 +376,142 @@ export function historyCount(run, stale) {
   const title = tr('Előzmény-összefoglalók a mutatóban: {n} / {capacity}.', { n: retained, capacity }) +
     (older ? ' ' + tr('A legrégebbiek közül {n} csak az eredeti naplóban érhető el.', { n: older }) : '');
   const count = el('span', ready ? 'good' : '', retained + '/' + capacity);
-  count.title = title;
+  count.dataset.tip = title;
+  count.tabIndex = 0;
   count.setAttribute('role', 'img');
   count.setAttribute('aria-label', title);
   return sub(count);
 }
+
+// Fixed actions use their translated captions. The text is never used as a fallback hint.
+export const actionHints = new Map([
+  [tr('Frissítés'), tr('Aktuális adatok újbóli lekérése')],
+  [tr('Kinézet'), tr('A felület testreszabása')],
+  [tr('Szűrő'), tr('Időhatár és szálszám beállítása')],
+  [tr('Bezárás'), tr('Visszatérés az előző nézethez')],
+  [tr('Mégse'), tr('Visszalépés változtatás nélkül')],
+  [tr('Alapértékek visszaállítása'), tr('Eredeti beállítások visszaállítása')],
+  [tr('Mentés'), tr('Szűrési feltételek alkalmazása')],
+  [tr('Jóváhagyások ehhez a szálhoz'), tr('A szál döntéseinek megtekintése')],
+  [tr('Összes jóváhagyás megnyitása szűrés nélkül'), tr('Minden függő döntés megjelenítése')],
+  [tr('Jelentések és ellenőrzések'), tr('Válaszra váró ügyek áttekintése')],
+  [tr('Teljes napló'), tr('Összes esemény időrendben')],
+  [tr('Részletek'), tr('Tokenhasználat és keretek megtekintése')],
+  [tr('Csevegés megnyitása'), tr('Beszélgetés a kiválasztott ügynökkel')],
+  [tr('Állapot másolása'), tr('Állapotösszegzés előnézetének megnyitása')],
+  [tr('Másolás'), tr('Szöveg másolása vágólapra')],
+  [tr('Másolva'), tr('Szöveg a vágólapon')],
+  [tr('Kijelölve, másold kézzel'), tr('Másolás a Ctrl+C billentyűkkel')],
+  [tr('Állapot csatolása'), tr('Állapotösszegzés kiválasztása küldéshez')],
+  [tr('Újraolvasás'), tr('Friss adatok újbóli lekérése')],
+  [tr('Kijelöltek az üzenetbe'), tr('Kijelölt részletek beillesztése')],
+  [tr('Küldés'), tr('Üzenet továbbítása a címzettnek')],
+  [tr('Elfogadom és folytassuk'), tr('Azonnal elküldi a jóváhagyást')],
+  [tr('Módosítást kérek'), tr('Szerkesztés küldés nélkül')],
+  [tr('Egyelőre álljunk meg'), tr('Szünet rögzítése küldés nélkül')],
+  [tr('ATLAS-sablon beillesztése'), tr('Mintaszöveg beillesztése a válaszba')],
+  [tr('Fájlok csatolása'), tr('Fájlok kiválasztása a válaszhoz')],
+  [tr('Képernyőkép csatolása'), tr('Kép kiválasztása a válaszhoz')],
+  [tr('Hibás fájlok kihagyása'), tr('Folytatás a használható fájlokkal')],
+  [tr('Eltávolítás'), tr('Melléklet levétele a válaszról')],
+  [tr('Válasz elküldése'), tr('Válaszok továbbítása a Codexnek')],
+  [tr('Állapot ellenőrzése'), tr('Kérdés állapotának lekérése')],
+  [tr('Saját válasz'), tr('Szabadon megfogalmazható válasz írása')],
+  [tr('Döntés visszavonása'), tr('Korábbi értékelés törlése')],
+  [tr('Elfogadom'), tr('Eredmény elfogadásának rögzítése')],
+  [tr('Nem fogadom el'), tr('Eredmény elutasításának rögzítése')],
+  [tr('Ez a küldő a Dot'), tr('Dot azonosítása küldőként')],
+  [tr('Mentés a postaládába'), tr('Levél tárolása küldés nélkül')],
+  [tr('Tovább'), tr('Mentett levél megnyitása')],
+  [tr('Új levél'), tr('Üres levél megnyitása')],
+  [tr('Másolás: a munkát is jóváhagyom'), tr('Értesítő másolása munkavégzési engedéllyel')],
+  [tr('Másolás: csak választ kérek'), tr('Értesítő másolása munkaengedély nélkül')],
+  [tr('Válasz írása'), tr('Válaszlevél szerkesztésének megkezdése')],
+  [tr('Válasz ellenőrzése'), tr('Érkezett már válasz?')],
+  [tr('Lezárás'), tr('Levelezés befejezése törlés nélkül')],
+  [tr('Elküldtem'), tr('Kézi elküldés rögzítése')],
+  [tr('Másolás újra'), tr('Értesítő visszamásolása a vágólapra')],
+  [tr('Értesítő másolása újra'), tr('Értesítő visszamásolása a vágólapra')],
+  [tr('Újranyitás'), tr('Lezárt levelezés folytatása')],
+  [tr('Jóváhagyások'), tr('Függő döntések megtekintése')],
+  [tr('Jóváhagyom és elküldöm'), tr('Fizetős kérés elküldése')],
+  [tr('Bejelentkezés előkészítése'), tr('Fiók csatlakoztatásának megkezdése')],
+  [tr('Kijelentkezés'), tr('Aktív fiók leválasztása')],
+  [tr('Új beszélgetés'), tr('Üres beszélgetés indítása')],
+  [tr('További beszélgetések'), tr('Régebbi beszélgetések betöltése')],
+  [tr('Beszélgetés törlése'), tr('Törlési szándék megerősítése')],
+  [tr('Törlés'), tr('Beszélgetés végleges törlése')],
+  [tr('Korábbi üzenetek'), tr('Előző üzenetek betöltése')],
+  [tr('Újabb üzenetek'), tr('Következő üzenetek betöltése')],
+  [tr('Legújabb üzenetek'), tr('Ugrás a beszélgetés végére')],
+  [tr('Küldés ChatGPT-keretből'), tr('Üzenetküldés az előfizetés terhére')],
+  [tr('Kérések áttekintése'), tr('Tervezett kérések ellenőrzése')],
+  [tr('Jóváhagyom az összefoglalást'), tr('Korábbi körök összefoglalása')],
+  [tr('Összefoglalás és küldés'), tr('Összegzés után üzenetküldés')],
+  [tr('Kérés előnézete'), tr('Küldendő adatok megtekintése')],
+  [tr('Vissza a próbához'), tr('Váltás díjmentes próbára')],
+  [tr('Váltás fizetős API-ra'), tr('Fizetős küldés előkészítése')],
+  [tr('Helyi előzmények törlése'), tr('Helyi üzenetek eltávolítása')],
+  [tr('Próba törlése'), tr('Próbaüzenetek helyi törlése')],
+  [tr('Próbakör'), tr('Kipróbálás küldés nélkül')],
+  [tr('Folyamatban…'), tr('Várakozás a válaszra')],
+  [tr('Küldés áttekintése'), tr('Várható költség ellenőrzése')],
+  [tr('Codex-szál'), tr('Beszélgetésrészletek kiválasztása megosztáshoz')],
+  [tr('Elvetem'), tr('Javaslat végleges eldobása')],
+  [tr('Átvezetem az eredetibe'), tr('Eredeti fájlok módosítása')],
+  [tr('Visszavonás'), tr('Eredeti fájlok visszaállítása')],
+  [tr('Rendben, lezárom'), tr('Módosítások megtartása és lezárás')],
+  [tr('Leállítás'), tr('Folyamatban lévő munka megszakítása')],
+  [tr('Több kijelölése'), tr('Üzenetek kiválasztása másoláshoz')],
+  [tr('Mind'), tr('Összes másolható üzenet kijelölése')],
+  [tr('Kész'), tr('Kilépés a kijelölésből')],
+  [tr('Egész másolása'), tr('Teljes beszélgetés a vágólapra')],
+  [tr('Kijelöltek másolása'), tr('Kiválasztott üzenetek a vágólapra')],
+  [tr('Üzenet másolása'), tr('Saját üzenet a vágólapra')],
+  [tr('Válasz másolása'), tr('Kapott válasz a vágólapra')],
+  [tr('Engedem'), tr('Fájl olvasásának engedélyezése')],
+  [tr('Nem'), tr('Olvasási kérés elutasítása')],
+  [tr('Megnyitás a Claude alkalmazásban'), tr('Átadás feltételeinek megtekintése')],
+  [tr('Törlöm'), tr('Beszélgetés végleges törlése')],
+  [tr('Jogosultságok'), tr('Hozzáférési engedélyek kezelése')],
+  [tr('Postaláda megnyitása'), tr('Levelek és válaszok megtekintése')],
+  [tr('Kezelőablak'), tr('A bot kezelőfelületének megnyitása')],
+  [tr('Megnyitás'), tr('Program ablakának megjelenítése')],
+  [tr('A többit ne indítsa'), tr('Hátralévő indítások kihagyása')],
+  [tr('Ellenőrzés most'), tr('Programok állapotának lekérdezése')],
+  [tr('Megnézem…'), tr('Állapotellenőrzés van folyamatban')],
+  [tr('Ügynökök megnyitása'), tr('Csapattagok és modellek kezelése')],
+  [tr('Mappa, kitalált adatokkal'), tr('Személyes adatok helyettesítése másolatokban')],
+  [tr('Egy fájl, jelölésekkel'), tr('Érzékeny adatok kitakarása másolatban')],
+  [tr('Saját feladat'), tr('Egyedi feldolgozási utasítás megadása')],
+  [tr('Személyes adatok keresése'), tr('Kijelölt fájlok helyi átvizsgálása')],
+  [tr('Érzékeny adatok keresése'), tr('Kitakarandó részek felderítése')],
+  [tr('Indítás'), tr('Helyi feldolgozás megkezdése')],
+  [tr('Mappa kiválasztása'), tr('Tallózás a helyi mappákban')],
+  [tr('Másik mappa'), tr('Mappaválasztó újbóli megnyitása')],
+  [tr('Ezt is cseréld le'), tr('Újabb adat hozzáadása cseréhez')],
+  [tr('Ezt is takard ki'), tr('Újabb részlet megjelölése kitakarásra')],
+  [tr('Eldobás'), tr('Eredmény elvetése mentés nélkül')],
+  [tr('Másolatok és leltár mentése'), tr('Feldolgozott fájlok mentése leltárral')],
+  [tr('Másolat mentése'), tr('Eredmény mentése külön fájlba')],
+  [tr('Új munka'), tr('Visszatérés a feladatválasztóhoz')],
+  [tr('Ugrás'), tr('Megadott útvonal megnyitása')],
+  [tr('Eggyel feljebb'), tr('Ugrás a szülőmappába')],
+  [tr('Igen, bekapcsolom'), tr('Kiválasztott jogosultság megadása')],
+  [tr('Engedély visszavonása'), tr('További hozzáférés letiltása')],
+  [tr('Mappa hozzáadása'), tr('Olvasható mappa kiválasztása')],
+  [tr('Újra keresés'), tr('Elérhető modellek újbóli keresése')],
+  [tr('Már a csapatban'), tr('Már használható a panelen')],
+  [tr('Hozzáadás'), tr('Csatlakoztatás a csapathoz')],
+  [tr('Hozzáadás…'), tr('Csatlakoztatás van folyamatban')],
+  [tr('Ezt add hozzá'), tr('Megadott program csatlakoztatása')],
+  [tr('Ügynök hozzáadása'), tr('Elérhető ügynökök keresése')],
+  [tr('Beszélgetés'), tr('Csevegés a kiválasztott ügynökkel')],
+  [tr('Leválasztás'), tr('Leválasztás következményeinek áttekintése')],
+  [tr('Igen, leválasztom'), tr('Ügynök eltávolítása a csapatból')],
+  [tr('Felderítés engedélyezése'), tr('Repók és szálak keresése')],
+  [tr('Hozzáférés visszavonása'), tr('Mappa felderítésének letiltása')],
+  [tr('Regisztrált profil megnyitása'), tr('Váltás a mentett munkaterületre')],
+  [tr('Munkamappa'), tr('Felderítési engedélyek beállítása')],
+  [tr('Munkamenet csatlakoztatása'), tr('Helyi beszélgetések kiválasztása')],
+]);

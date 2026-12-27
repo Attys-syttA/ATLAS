@@ -102,6 +102,7 @@ function startPreview(snapshot) {
       const core = english ? source : { ...source, runs: source.runs.map(run =>
         ({ ...run, events: run.events.map(demoStatus) })) };
       return send(200, JSON.stringify({
+        pendingWork: [report.turn],
         projects: [core, { id: 'atlas-example', label: name, runs, reviews: [] }],
         repos: [{ name, branch: "main" }], reports: [report]
       }));
@@ -122,6 +123,6 @@ if (import.meta.main) {
       console.log('ATLAS + Plus OK', core.runs.length, core.reviews.length);
     } finally { await web.close(); }
   } else {
-    interact(web, 'ATLAS 2.2.12 · Kétnyelvű előnézet / Bilingual preview', process.argv.includes('--headless'));
+    interact(web, 'ATLAS 2.2.13 · Kétnyelvű előnézet / Bilingual preview', process.argv.includes('--headless'));
   }
 }

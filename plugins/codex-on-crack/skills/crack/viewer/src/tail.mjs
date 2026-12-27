@@ -61,6 +61,7 @@ export class Tail {
        const parsed = JSON.parse(row.toString('utf8'));
        if (!this.normalized && parsed?.type === 'compacted') this.remember(start);
        this.adapter.ingest(parsed, this.line);
+       this.onRecord?.(parsed);
      } catch { this.adapter.errors++; }
    }
    this.beginLine();

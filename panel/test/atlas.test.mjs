@@ -1,5 +1,6 @@
 import test from 'node:test';
-import { navSymbol, agentSymbol, agents as spriteAgents, names as pages } from '../atlas/view.mjs';
+import { decisionItems, visitTracker } from '../atlas/valaszto.mjs';
+import { actionHints, navSymbol, agentSymbol, agents as spriteAgents, names as pages } from '../atlas/view.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,7 +9,7 @@ import { connectSession } from '../src/connect.mjs';
 import { registered } from '../atlas/atlas.mjs';
 import { preview } from '../atlas/bemutato.mjs';
 import { workspace } from '../atlas/sajat.mjs';
-import { marks, parse } from '../atlas/sugo.mjs';
+import { chapterHints, marks, parse } from '../atlas/sugo.mjs';
 import { translate } from '../atlas/szotar.mjs';
 import { publicFiles } from '../atlas/felulet.mjs';
 
@@ -187,4 +188,184 @@ test('each theme resolves to local SVG symbols and unknown keys have fixed fallb
     assert.ok(html.includes('id="' + agentSymbol(agent).slice(1) + '"'));
   }
   assert.equal(agentSymbol('other'), null);
+});
+
+test('folder discovery is explicit, bounded by cwd, read only and revocable', async t => {
+  const base = folder(t), root = path.join(base, 'work'), other = root + '-sibling';
+  const repo = path.join(root, 'project'), empty = path.join(root, 'empty');
+  const home = path.join(base, 'home'), config = path.join(base, 'panel.json');
+  for (const dir of [root, repo, empty, other, path.join(root, '.hidden'), path.join(root, 'group', 'nested'), path.join(repo, 'nested')]) fs.mkdirSync(path.join(dir, '.git'), { recursive: true });
+  const doc = JSON.stringify({ schemaVersion: 1, stateDir: path.join(base, 'state'),
+    workspaces: [{ id: 'outside', root: other, label: 'OTHER_PROFILE' }] });
+  fs.writeFileSync(config, doc);
+  const env = { CODEX_HOME: home, LOCALAPPDATA: base, CRACK_PANEL_CONFIG: config };
+  const day = new Date().toISOString().slice(0, 10);
+  function seed(n, cwd, source = 'cli') {
+    const id = '11111111-2222-4333-8444-' + String(n).padStart(12, '0');
+    const dir = path.join(home, 'sessions', ...day.split('-'));
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, 'rollout-' + day + 'T09-00-00-' + id + '.jsonl');
+    const row = (type, payload) => JSON.stringify({ timestamp: day + 'T09:00:00Z', type, payload }) + '\n';
+    fs.writeFileSync(file, row('session_meta', { id, cwd, source, instructions: 'x'.repeat(48000) }) +
+      row('event_msg', { type: 'user_message', message: 'BODY_MUST_NOT_LEAK' }) +
+      row('event_msg', { type: 'task_started' }));
+    fs.appendFileSync(path.join(home, 'session_index.jsonl'), JSON.stringify({ id, thread_name: 'Title-' + n }) + '\n');
+    return file;
+  }
+  seed(1, repo);
+  seed(2, other);
+  seed(3, repo, 'exec');
+  const link = path.join(root, 'external');
+  fs.symlinkSync(other, link, 'junction');
+  seed(4, link);
+  const old = seed(5, repo);
+  fs.utimesSync(old, new Date(0), new Date(0));
+  const week = seed(30, repo);
+  const recent = new Date(Date.now() - 150 * 3600000);
+  fs.utimesSync(week, recent, recent);
+  const web = await registered(undefined, { env, plan: null });
+  t.after(web.close);
+  const view = async () => (await request(web, '/api/atlas')).json();
+  const post = (body, origin = web.origin, route = '/api/folder') => fetch(web.origin + route, { method: 'POST',
+    headers: { Origin: origin, Authorization: 'Bearer ' + web.token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body) });
+  assert.deepEqual((await view()).projects, []);
+  assert.equal((await request(web, '/api/state')).status, 403);
+  assert.equal((await request(web, '/api/folder', { method: 'POST', token: 'bad' })).status, 401);
+  assert.equal((await post({ folder: root }, 'https://example.invalid')).status, 403);
+  for (const value of [link, '', '.', path.parse(base).root, root + path.sep + '..', null]) {
+    const res = await post({ folder: value });
+    assert.equal(res.status, value === null ? 200 : 400);
+  }
+  assert.equal((await post({ folder: root })).status, 200);
+  let data = await view();
+  assert.deepEqual(data.repos.map(r => r.name).sort(), ['empty', 'project']);
+  const runs = data.projects.flatMap(p => p.runs);
+  assert.equal(runs.length, 2);
+  assert.equal(runs[0].label, 'Title-1');
+  assert.equal(runs[1].label, 'Title-30');
+  const route = '/api/thread-filter';
+  const save = values => post(values, web.origin, route);
+  const settings = async w => (await request(w, route)).json();
+  assert.deepEqual((await settings(web)).defaults, { hours: 168, count: 24 });
+  assert.equal((await post({ hours: 1, count: 1 }, 'https://example.invalid', route)).status, 403);
+  for (const [hours, count] of [[0, 1], [1, 0], [721, 1], [1, 101], [1.5, 1], ['2', 1], [null, 1], [1, 2.5]]) {
+    assert.equal((await save({ hours, count })).status, 400);
+  }
+  assert.equal((await save({ hours: 1, count: 1, folder: other })).status, 400);
+  assert.equal((await save({ hours: 48, count: 24 })).status, 200);
+  assert.equal((await view()).projects.flatMap(p => p.runs).length, 1);
+  assert.equal(runs[0].repos[0].name, 'project');
+  assert.doesNotMatch(JSON.stringify(data), /OTHER_PROFILE|BODY_MUST_NOT_LEAK|\.jsonl|Title-[2345]\b/);
+  assert.ok(!JSON.stringify(data).includes(JSON.stringify(base).slice(1,-1)));
+  const common = seed(6, root);
+  const event = (type, payload) => JSON.stringify({ type, timestamp: day + 'T09:05:00Z', payload }) + '\n';
+  fs.appendFileSync(common, event('response_item', { type: 'function_call', name: 'exec_command',
+    arguments: JSON.stringify({ cmd: 'git -C project status', note: 'COMMAND_MUST_NOT_LEAK' }) }) +
+    event('response_item', { type: 'function_call_output', output: 'empty/readme.md' }) +
+    event('event_msg', { type: 'user_message', message: 'empty/readme.md' }));
+  const places = async () => (await view()).projects.flatMap(p => p.runs).find(r => r.label === 'Title-6').repos;
+  assert.deepEqual((await places()).map(r => [r.name, r.calls]), [['project', 1]]);
+  assert.doesNotMatch(JSON.stringify(await view()), /COMMAND_MUST_NOT_LEAK/);
+  const change = event('event_msg', { type: 'item_completed', item: { type: 'FileChange',
+    changes: [{ path: path.join(empty, 'a.md') }, { path: path.join(other, 'b.md') }] } });
+  fs.appendFileSync(common, change.trimEnd());
+  assert.equal((await places()).length, 1);
+  fs.appendFileSync(common, '\n');
+  assert.deepEqual((await places()).map(r => [r.name, r.calls]), [['empty', 1], ['project', 1]]);
+  // A repeated poll must not count the same command or modification twice.
+  assert.deepEqual((await places()).map(r => r.calls), [1, 1]);
+  const oldLink = path.join(root, 'replacement');
+  fs.mkdirSync(oldLink);
+  seed(7, oldLink);
+  assert.equal((await view()).projects.flatMap(p => p.runs).length, 3);
+  fs.renameSync(oldLink, oldLink + '-original');
+  fs.symlinkSync(other, oldLink, 'junction');
+  data = await view();
+  assert.equal(data.projects.flatMap(p => p.runs).length, 2);
+  assert.equal((await post({ folder: empty })).status, 200);
+  assert.deepEqual((await view()).repos.map(r => r.name), ['empty']);
+  assert.deepEqual((await view()).projects, []);
+  assert.equal((await post({ folder: null })).status, 200);
+  assert.deepEqual((await view()).repos, []);
+  assert.equal(fs.existsSync(path.join(base, 'state')), false);
+  assert.equal((await post({ folder: root })).status, 200);
+  for (let n = 8; n < 35; n++) {
+    if (n === 30) continue;
+    const file = seed(n, repo);
+    const time = new Date(Date.now() - (50 - n) * 1000);
+    fs.utimesSync(file, time, time);
+  }
+  const many = await view();
+  assert.equal(many.limited, true);
+  assert.equal(many.projects.flatMap(p => p.runs).length, 24);
+  assert.equal((await save({ hours: 1, count: 1 })).status, 200);
+  assert.equal((await view()).projects.flatMap(p => p.runs).length, 1);
+  const reopened = await registered(undefined, { env, plan: null });
+  t.after(reopened.close);
+  assert.equal((await settings(reopened)).count, 1);
+  assert.equal((await settings(reopened)).hours, 1);
+  assert.deepEqual((await (await request(reopened, '/api/atlas')).json()).projects, []);
+  assert.equal((await save({ hours: 720, count: 100 })).status, 200);
+  assert.equal((await view()).projects.flatMap(p => p.runs).length, 29);
+  assert.equal(many.projects.flatMap(p => p.runs).some(r => r.label === 'Title-8'), false);
+  fs.renameSync(root, root + '-old');
+  fs.mkdirSync(root);
+  assert.equal((await view()).revoked, true);
+  assert.deepEqual((await view()).projects, []);
+  assert.equal(fs.readFileSync(config, 'utf8'), doc);
+  assert.equal((await post({ manual: true })).status, 200);
+  assert.equal((await view()).projects[0].label, 'OTHER_PROFILE');
+  assert.equal((await request(web, '/api/state')).status, 200);
+  assert.equal((await post({ folder: null })).status, 200);
+  assert.equal((await request(web, '/api/state')).status, 403);
+});
+
+test('review badges acknowledge only visible items, independently of outstanding work', () => {
+  const count = visitTracker();
+  const review = { id: 'r', revision: 1, state: 'ready_for_review', title: 'Review' };
+  const question = { thread: 't', turn: '1', revision: 'v', state: 'desktop', label: 'Ask' };
+  const items = decisionItems([review, { ...review, state: 'approved' }], [
+    question, { ...question, turn: '2', state: 'question' }, { ...question, state: 'answered' },
+    { ...question, state: 'pause' }, { ...question, state: 'received' }
+  ]);
+  assert.deepEqual(items.map(item => item.title), ['Review', 'Ask', 'Ask']);
+  const reports = ['waiting', 'interactive', 'unknown', 'failed', 'pause', 'done', 'queued', 'sent'].map(state => ({ state }));
+  assert.equal(decisionItems([], reports).length, 4);
+  const keys = items.map(item => item.key);
+  assert.equal(count('decision', keys), 3);
+  assert.equal(count('decision', keys, keys.slice(0, 1)), 2);
+  assert.equal(count('decision', keys, keys), 0);
+  assert.equal(count('decision', keys), 0);
+  assert.equal(count('decision', decisionItems([{ ...review, revision: 2 }], [question]).map(item => item.key)), 1);
+  assert.equal(count('posta', ['saved'], ['saved']), 0);
+  assert.equal(count('posta', ['reply']), 1);
+  assert.equal(count('work', ['task'], ['task']), 0);
+  assert.equal(count('work', []), 0);
+  assert.equal(count('work', ['task']), 1);
+});
+
+test('button hints explain actions and chapters in three or four words', () => {
+  const check = (caption, hint) => {
+    assert.notEqual(hint, caption);
+    assert.ok([3, 4].includes(hint.trim().split(/\s+/).length), hint);
+  };
+  const labels = new Set();
+  for (const [label, hint] of actionHints) {
+    check(label, hint);
+    const translated = translate(label, 'en');
+    assert.ok(!labels.has(translated), translated);
+    labels.add(translated);
+    assert.notEqual(translate(hint, 'en'), hint);
+    check(translated, translate(hint, 'en'));
+  }
+  for (const label of ['Módosítást kérek', 'Egyelőre álljunk meg', 'Fájlok csatolása', 'Jóváhagyások ehhez a szálhoz']) {
+    assert.ok(actionHints.has(label), label);
+  }
+  for (const [index, lang] of ['hu', 'en'].entries()) {
+    const file = new URL(lang === 'hu' ? '../atlas/sugo.md' : '../atlas/sugo.en.md', import.meta.url);
+    for (const chapter of parse(fs.readFileSync(file, 'utf8')).flatMap(group => group.sections)) {
+      check(chapter.title, chapterHints[chapter.id][index]);
+    }
+  }
 });

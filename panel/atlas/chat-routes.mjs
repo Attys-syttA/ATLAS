@@ -1,5 +1,5 @@
 // Reached only through the authenticated loopback gateway of the registered panel.
-async function body(req, allowed, max = 16 * 1024) {
+export async function body(req, allowed, max = 16 * 1024) {
   const fail = () => { throw new TypeError('invalid'); };
   const chunks = [];
   let size = 0;

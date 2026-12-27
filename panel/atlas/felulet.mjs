@@ -52,7 +52,7 @@ export async function serve(port, handle, preview = false, controls = null, chat
     // Old bookmarks open the same dashboard. The core only serves assets and API requests.
     if (controls && req.url === '/control') req.url = '/';
     if (controls && (req.url.startsWith('/assets/') ||
-        (req.url.startsWith('/api/') && !chatPath(req.url) && !['/api/entry', '/api/atlas', '/api/posta/list', '/api/munkak/lista'].includes(req.url)))) {
+        (req.url.startsWith('/api/') && !chatPath(req.url) && !['/api/entry', '/api/atlas', '/api/folder', '/api/thread-filter', '/api/posta/list', '/api/munkak/lista'].includes(req.url)))) {
       return controls(req, res);
     }
     const api = req.url.startsWith('/api/');

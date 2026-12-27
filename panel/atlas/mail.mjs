@@ -271,5 +271,5 @@ export function mailbox({ token, changed, attach }) {
   }
   draw();
   if (!document.documentElement.hasAttribute('data-registered')) void load();
-  return { view, load, summary, compose: newLetter, state: () => ({ problem, waiting: box ? waiting(box.letters, marks) : [], handed: box?.letters.filter(l => stage(marks[l.id]) === 'handed').length ?? 0 }) };
+  return { view, load, summary, compose: newLetter, state: () => ({ problem, waiting: box ? waiting(box.letters, marks).map(l => ({ ...l, stage: stage(marks[l.id]) })) : [], handed: box?.letters.filter(l => stage(marks[l.id]) === 'handed').length ?? 0 }) };
 }

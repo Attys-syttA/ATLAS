@@ -30,6 +30,10 @@ function observeSession(entry, workspace) {
   verifySessionPathIdentity(entry.file, stat, before);
   observation.identity = identity;
  });
+ if (entry.track) {
+   observation.tracker = entry.track();
+   observation.tail.onRecord = observation.tracker.record;
+ }
  return observation;
 }
 

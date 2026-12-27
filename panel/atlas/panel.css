@@ -87,12 +87,13 @@ body{overflow-wrap:anywhere}
 .bar{display:grid;grid-template-columns:1fr 1.35fr auto auto;gap:.7rem;align-items:end;padding:.65rem 0 .35rem}
 @container pg (width > 55rem){
  .bar:has(#language:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) auto auto auto}
- .bar:has(#connect-session):has(#language){grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) repeat(4,auto)}
 }
 .bar label{display:grid;color:var(--ink2);font-size:.84rem;gap:.15rem}
 select,input[type=search]{height:auto;min-height:2.65rem;line-height:1.45;padding:.4rem .55rem;font-size:1rem;color:var(--ink)}
 select{width:100%}
 .bar .btn{min-height:2.65rem}
+.bar #look{width:2.65rem;height:2.65rem;flex:none;padding:0;justify-self:end;margin-inline-start:auto}
+.bar #look .ic{display:block;width:1.35rem;height:1.35rem}
 #scope,#connection{background:var(--bg);width:fit-content;padding:.05rem .3rem;border-radius:.3rem}
 #connection{margin-bottom:.55rem}
 .warning{color:var(--warn)}
@@ -156,7 +157,8 @@ dialog h3{font-size:1rem}
  .rail ul{display:flex;flex-wrap:wrap;justify-content:center;row-gap:.1rem}
  .rail button{display:flex;align-items:center;gap:.3rem;padding:.35rem;font-size:.81rem}
  .rail .cnt{position:static}
- .bar{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .bar{grid-template-columns:minmax(0,1fr) 2.65rem}
+ .bar:has(#language:not([hidden])){grid-template-columns:auto minmax(0,1fr) 2.65rem}
  .bar label{grid-column:1/-1}
  .row{grid-template-columns:auto 1fr}
  .row span:not(.ai){grid-column:1/-1}
@@ -184,7 +186,6 @@ dialog h3{font-size:1rem}
  dialog{padding:.75rem}
 }
 @container pg (max-width:21rem){
- .bar{grid-template-columns:minmax(0,1fr)}
  .dkh .sub{display:none}
 }
 
@@ -426,6 +427,7 @@ dialog .szal-sor{margin:0}
 .agd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,17rem);gap:.7rem 1.4rem;background:var(--sb);border:1px solid var(--acc);box-shadow:0 0 0 1px var(--acc);border-radius:.9rem;padding:.85rem 1.1rem}
 .agd h3{font-size:1.15rem;overflow-wrap:anywhere}
 .agd>h3,.agd>.sub,.agd>details{grid-column:1/-1}
+.agm>.btn[data-page=decision]{justify-self:start;max-width:100%;white-space:normal}
 .agm,.ags{display:grid;gap:.45rem;align-content:start}
 .agn{display:flex;flex-wrap:wrap;gap:.2rem .55rem;align-items:center}
 .agp{margin-top:.35rem;display:grid;gap:.4rem}
@@ -748,8 +750,9 @@ html{--racc:var(--acc)}html[data-theme=light]{--racc:color-mix(in srgb,var(--acc
 html[data-pal=cmd] .rail button:hover,html[data-pal=cmd] .rail button:focus-visible{background:none;box-shadow:inset 0 0 0 1px var(--racc)}
 html[data-pal=cmd] .rail [aria-current=page],html[data-pal=cmd] .rail [aria-current=page]:hover{background:var(--racc);color:#050505;box-shadow:none;--i2:color-mix(in srgb,#050505 72%,var(--racc));--id:transparent;--ik:var(--racc)}
 html[data-pal=cmd] .rail [aria-current=page] .at{filter:none}
-#tip{position:fixed;left:0;top:0;z-index:60;width:max-content;max-width:min(23rem,100vw - 1.5rem);overflow-wrap:anywhere;padding:.45rem .8rem .5rem;pointer-events:none;background:var(--s2);color:var(--ink);border:1px solid color-mix(in srgb,var(--acc) 60%,var(--line2));border-radius:var(--rb);box-shadow:0 .4rem 1.4rem rgb(0 0 0/.4);line-height:1.3}
+#tip{position:fixed;max-height:calc(100dvh - 12px);overflow:clip;overflow-clip-margin:.65rem;left:0;top:0;z-index:60;width:max-content;max-width:min(23rem,100vw - 1.5rem);overflow-wrap:anywhere;padding:.45rem .8rem .5rem;pointer-events:none;background:var(--s2);color:var(--ink);border:1px solid color-mix(in srgb,var(--acc) 60%,var(--line2));border-radius:var(--rb);box-shadow:0 .4rem 1.4rem rgb(0 0 0/.4);line-height:1.3}
 #tip.below::before{display:none}
+#tip.left::before{left:auto;right:-.38rem;rotate:225deg}
 #atlas-author{display:block;margin-top:.18rem;color:var(--ink)}
 #tip b,#tip span{display:block}#tip span{color:var(--ink2);font-size:.87rem}
 #tip::before{content:'';position:absolute;left:-.38rem;top:calc(50% - .35rem);width:.7rem;height:.7rem;rotate:45deg;background:inherit;border:inherit;border-width:0 0 1px 1px;border-style:solid;border-color:inherit}
@@ -786,3 +789,38 @@ dialog:is(.local-session-dialog,.atlas-confirm){width:min(46rem,95vw);overflow-w
 .local-actions,.atlas-confirm .dialog-foot{margin-block:.5rem}
 html[data-registered] .toast{position:fixed;inset:auto 1rem 1rem auto;max-width:min(32rem,90vw);background:var(--s1);color:var(--ink);border:1px solid var(--line2);border-radius:var(--rb);padding:.8rem;z-index:20}
 @container pg (width < 44rem){.atlas-actions .review-inbox{grid-template-columns:minmax(0,1fr)}}
+
+.folder-dialog input{width:100%;margin-top:.45rem;min-height:2.6rem;padding:.5rem}
+.folder-dialog h2,.folder-dialog p{margin:0 0 .85rem}
+.folder-dialog hr{border:0;border-top:1px solid var(--line);margin:1rem 0}
+.folder-dialog .warning:empty{display:none}
+.folder-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.75rem}
+.thread-pick{display:contents}
+@container pg (width > 55rem){
+ .bar:has(#thread-filter){grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) repeat(3,auto)}
+}
+.thread-filter{cursor:pointer;background:var(--bg);color:var(--acc);border:0;font:inherit;font-size:.84rem;text-decoration:underline;text-underline-offset:.14em;padding:0 .25rem}
+.thread-dialog input{display:block;width:100%;margin-top:.35rem;min-height:2.6rem;padding:.5rem;font:inherit;color:var(--ink)}
+.thread-dialog h2,.thread-dialog p{margin:0 0 .85rem}
+.thread-dialog .warning:empty{display:none}
+.filter-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+.compact .bar .thread-pick{display:none}
+@container pg (width <= 55rem){
+ .bar :is(#folder-access,#connect-session){grid-column:1/-1}
+ .bar .thread-pick{grid-column:1/-1;display:flex;align-items:end;gap:inherit}
+ .thread-pick label{flex:1}
+ #thread-filter{flex:none}
+}
+@container pg (width > 55rem){
+ .bar:has(#folder-access):has(#language){grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) repeat(5,auto)}
+ .bar:has(#folder-access):has(#connect-session:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) repeat(6,auto)}
+}
+@container pg (55rem < width < 83rem){
+ .bar:has(#folder-access):has(#connect-session:not([hidden])){grid-template-columns:repeat(6,minmax(0,1fr))}
+ .bar:has(#folder-access):has(#connect-session:not([hidden])) label{grid-column:span 2}
+ .bar:has(#folder-access) #connect-session{grid-column:span 3}
+}
+@container pg (55rem < width < 61rem){
+ .bar:has(#folder-access):has(#connect-session[hidden]){grid-template-columns:repeat(5,minmax(0,1fr)) 2.65rem}
+ .bar:has(#connect-session[hidden]) label,.bar:has(#connect-session[hidden]) :is(#folder-access,#refresh,#thread-filter){grid-column:span 2}
+}

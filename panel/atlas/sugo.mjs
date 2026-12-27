@@ -59,6 +59,31 @@ export const liveNames = ['oldalak', 'választék', 'csúszka', 'verzió', 'név
 // Accents do not matter in the search. The length stays the same, so the places of the hits are right.
 export const plain = s => [...s].map(c => { const p = c.normalize('NFD')[0].toLowerCase(); return p.length === c.length ? p : c; }).join('');
 
+// The guide can use a different language from the panel.
+export const chapterHints = {
+  mire: ['Miben segít a panel?', 'What the panel does'],
+  kezdes: ['Az első munkamenet indítása', 'Start your first session'],
+  kepernyo: ['Mi hol található?', 'Find your way around'],
+  szavak: ['Gyakori kifejezések jelentése', 'Understand common terms'],
+  codexben: ['Bővítmények beállítása a Codexben', 'Configure plugins in Codex'],
+  launch: ['Programok kiválasztása és indítása', 'Choose and launch programs'],
+  home: ['Ügynökök állapotának követése', 'Track agent activity'],
+  work: ['Kiadott feladatok nyomon követése', 'Track assigned tasks'],
+  posta: ['Levelezés a társügynökökkel', 'Exchange letters with agents'],
+  chat: ['Üzenetváltás és fájlmegosztás', 'Send messages and files'],
+  local: ['Dokumentumok feldolgozása helyben', 'Process documents locally'],
+  decision: ['Hogyan válaszolhatsz a Codexnek?', 'Respond to Codex requests'],
+  gauge: ['Keretek és tokenhasználat értelmezése', 'Understand limits and usage'],
+  agents: ['Csapattagok hozzáadása és leválasztása', 'Add and remove agents'],
+  rights: ['Hozzáférések megadása és visszavonása', 'Grant and revoke access'],
+  log: ['Korábbi események visszakeresése', 'Find earlier events'],
+  look: ['A felület testreszabása', 'Customize the interface'],
+  gyik: ['Gyakori problémák megoldása', 'Solve common problems'],
+  billentyuk: ['Gyorsbillentyűk és használatuk', 'Learn keyboard shortcuts'],
+  adatok: ['Adattárolás és hozzáférés', 'Understand local data storage'],
+  ujdonsagok: ['A legutóbbi változások áttekintése', 'Review the latest changes'],
+};
+
 function help() {
   const root = document.documentElement, $ = s => document.querySelector(s), seenKey = 'atlas.public.sugo.v1';
   let english = false, request = 0, headings = new Map(), pictures = {};
@@ -77,14 +102,18 @@ function help() {
     return svg;
   }
   const button = (text, run, cls = 'btn') => { const b = el('button', cls, text); b.type = 'button'; b.onclick = run; return b; };
-  const jump = (id, text, cls = 'lnk') => button(text, () => go(id, true), cls);
+  function chapterButton(id, text, cls = 'lnk') {
+    const b = button(text, () => go(id, true), cls);
+    b.dataset.tip = pickText(...(chapterHints[id] ?? ['Ugrás a fejezethez', 'Jump to chapter']));
+    return b;
+  }
   // One group of the settings window, with the present choice standing out.
   const options = key => el('span', 'sugo-valasztek', [...document.querySelectorAll('#options button[data-key="' + CSS.escape(key) + '"]')].map(b => {
     const now = b.getAttribute('aria-pressed') === 'true';
     return el('span', now ? 'most' : '', b.textContent, now && el('span', 'sugo-rejtett', pickText(' (most ez)', ' (current)')));
   }));
   const live = {
-    oldalak: () => el('ul', 'sugo-oldalak', pages().map(p => el('li', '', jump(p.id, [sign(p.id), el('span', '', el('b', '', headings.get(p.id) ?? p.name), el('span', 'sub', (english ? 'en' : 'hu') === root.lang ? p.about : p.name))], '')))),
+    oldalak: () => el('ul', 'sugo-oldalak', pages().map(p => el('li', '', chapterButton(p.id, [sign(p.id), el('span', '', el('b', '', headings.get(p.id) ?? p.name), el('span', 'sub', (english ? 'en' : 'hu') === root.lang ? p.about : p.name))], '')))),
     választék: key => key ? options(key) : el('table', '', el('tbody', '', [...new Set([...document.querySelectorAll('#options button[data-key]')].map(b => b.dataset.key))].map(k =>
       el('tr', '', el('th', '', $('#options button[data-key="' + CSS.escape(k) + '"]').closest('[role=group]').getAttribute('aria-label')), el('td', '', options(k)))))),
     csúszka: id => { const r = document.getElementById(id); return r ? r.min + pickText(' és ', ' to ') + r.max + pickText('% között, most ', '%, current ') + r.value + '%' : ''; },
@@ -98,7 +127,7 @@ function help() {
     let at = 0;
     for (const m of text.matchAll(inlineMark)) {
       out.push(text.slice(at, m.index)); at = m.index + m[0].length;
-      out.push(m[1] ? el('b', 'sugo-gomb', m[1]) : m[2] ? el('kbd', '', m[2]) : m[3] ? el('b', '', inline(m[3])) : m[4] ? el('code', '', m[4]) : m[5] ? jump(m[6], m[5]) : value(m[7]));
+      out.push(m[1] ? el('b', 'sugo-gomb', m[1]) : m[2] ? el('kbd', '', m[2]) : m[3] ? el('b', '', inline(m[3])) : m[4] ? el('code', '', m[4]) : m[5] ? chapterButton(m[6], m[5]) : value(m[7]));
     }
     return [...out, text.slice(at)].filter(Boolean);
   }
@@ -111,10 +140,12 @@ function help() {
     const small = image(), open = button([small, el('span', 'sugo-rejtett', pickText('Nagyítás: ', 'Enlarge: ') + text)], () => {
       const near = el('dialog', 'sugo-kep-nagy', el('figure', '', image(), el('figcaption', '', text)), button(pickText('Bezárás', 'Close'), () => near.close(), 'btn pri'));
       near.lang = box.lang; near.setAttribute('aria-label', text);
+      near.querySelector('button').dataset.tip = pickText('Visszatérés a súgóhoz', 'Return to help');
       near.onclick = e => { if (e.target.localName !== 'button') near.close(); };
       near.onclose = () => { near.remove(); open.focus({ preventScroll: true }); };
       document.body.append(near); near.showModal();
     }, 'sugo-kep-gomb'), shape = el('figure', 'sugo-kep', open, el('figcaption', 'sub', text));
+    open.dataset.tip = pickText('Kép megtekintése nagyban', 'View larger image');
     small.loading = 'lazy'; small.onerror = () => shape.remove();
     return shape;
   }
@@ -152,6 +183,8 @@ function help() {
   function translate() {
     box.lang = language.value = english ? 'en' : 'hu';
     title.textContent = pickText('Súgó', 'Help');
+    print.dataset.tip = pickText('Nyomtatás vagy PDF mentése', 'Print or save PDF');
+    close.dataset.tip = pickText('Visszatérés a panelhez', 'Return to panel');
     print.textContent = pickText('Nyomtatás / PDF', 'Print / PDF');
     close.textContent = pickText('Bezárás', 'Close');
     search.placeholder = pickText('Keresés a súgóban', 'Search help');
@@ -222,19 +255,23 @@ function help() {
     if (preview) {
       const first = groups[0]?.sections[0];
       first?.blocks.unshift({ kind: 'note', text: registered ? pickText(
-        'Az ATLAS.cmd a regisztrált projektek állapotát mutatja. A felső sorban csatlakoztathatsz munkamenetet. Az Indítás menüpontban indíthatod az engedélyezett feladatokat, a Jóváhagyásoknál nézheted át a beküldött munkát. A Csevegésben a ChatGPT-fiókoddal is írhatsz. A külön szolgáltatást igénylő oldalak a bemutatóban próbálhatók ki.',
-        'ATLAS.cmd monitors registered projects. Connect a session in the toolbar. Select Launch to start enabled tasks or Approvals to review submissions. Chat supports signing in with your ChatGPT account. Pages that require separate services are illustrated in the demo.') : workspace ? pickText(
+        'Az ' + launcher + ' indítása után a Munkamappa gombbal engedélyezheted a felderítést. Kézi csatlakoztatáshoz válaszd a Regisztrált profil megnyitása gombot. Az Indítás menüpontban indíthatod az engedélyezett feladatokat, a Jóváhagyásoknál nézheted át a beküldött munkát. A Csevegésben a ChatGPT-fiókoddal is írhatsz. A külön szolgáltatást igénylő oldalak a bemutatóban próbálhatók ki.',
+        'After starting ' + launcher + ', choose Workspace folder to allow discovery. Choose Open registered profile to connect a session manually. Select Launch to start enabled tasks or Approvals to review submissions. Chat supports signing in with your ChatGPT account. Pages that require separate services are illustrated in the demo.') : workspace ? pickText(
         'Az ATLAS-sajat.cmd indítása után add meg a munkamappa teljes útját. A név és a Codex-napló megadása választható. Enterrel kihagyhatod őket. A napló munkamappájának egyeznie kell a kiválasztott mappával. A profil csak olvasható, bezáráskor törlődik. A teljes panel alább ismertetett küldési és indítási lehetőségei itt ki vannak kapcsolva.',
         'Start ATLAS-sajat.cmd and enter the full workspace path. Press Enter to skip the optional name or Codex log. The log must belong to this workspace. The profile is read-only and is removed when you close the launcher. Sending and launching programs, described below for the full panel, are disabled here.') : pickText(
         'Az ATLAS-elozetes.cmd mintaadatokkal indul. A felső EN vagy HU gombbal válthatsz nyelvet, ha nincs megkezdett üzeneted vagy csatolmányod. A súgó a teljes panelt ismerteti. Itt a küldés, az indítás és az adatok módosítása ki van kapcsolva.',
         'ATLAS-elozetes.cmd starts the preview with sample data. Use EN or HU at the top to switch languages after clearing drafts and attachments. The guide describes the full panel. Sending, launching programs and changing data are disabled here.') });
     }
-    nav.replaceChildren(...groups.map(g => el('div', '', el('b', 'sub', g.title), g.sections.map(s => { const b = button([pageButton(s.id) && sign(s.id), el('span', '', s.title)], () => go(s.id, true), ''); b.dataset.id = s.id; return b; }))));
+    nav.replaceChildren(...groups.map(g => el('div', '', el('b', 'sub', g.title), g.sections.map(s => { const b = chapterButton(s.id, [pageButton(s.id) && sign(s.id), el('span', '', s.title)], ''); b.dataset.id = s.id; return b; }))));
     pick.replaceChildren(...groups.map(g => Object.assign(el('optgroup', '', g.sections.map(s => new Option(s.title, s.id))), { label: g.title })));
     text.replaceChildren(fail, none, ...groups.flatMap(g => g.sections.map(s => {
       const h = el('h3', '', pageButton(s.id) && sign(s.id), s.title), a = el('article', '', h, s.blocks.map(b => shapes[b.kind](b)).filter(Boolean));
       const target = pageButton(s.id) ?? (s.id === 'look' && $('#look'));
-      if (target) h.append(button(pickText('Megnyitás', 'Open'), () => { box.close(); target.click(); }));
+      if (target) {
+        const open = button(pickText('Megnyitás', 'Open'), () => { box.close(); target.click(); });
+        open.dataset.tip = pickText('Ugrás a bemutatott oldalra', 'Visit the described page');
+        h.append(open);
+      }
       h.tabIndex = -1; a.id = 'sugo-' + s.id; a.dataset.id = s.id;
       return a;
     })));

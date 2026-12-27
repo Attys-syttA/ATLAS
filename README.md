@@ -1,12 +1,12 @@
 <img src="panel/atlas/ikonok/atlas.svg" width="84" alt="ATLAS">
 
-# ATLAS 2.2.12
+# ATLAS 2.2.13
 
 **Agent and Tool Launcher with Approvals and Supervision**
 
 ATLAS brings agent activity, approvals and conversations together in a local dashboard. Try the demo with sample data before connecting a project.
 
-**[Download ATLAS 2.2.12 for Windows x64 (EXE)](https://github.com/Attys-syttA/ATLAS/releases/download/v2.2.12/ATLAS-2.2.12-Setup-x64.exe)** · [Windows release notes](https://github.com/Attys-syttA/ATLAS/releases/tag/v2.2.12) · [Source archives](https://github.com/Attys-syttA/ATLAS/releases/tag/v2.2.12)
+**[Download ATLAS 2.2.13 for Windows x64 (EXE)](https://github.com/Attys-syttA/ATLAS/releases/download/v2.2.13/ATLAS-2.2.13-Setup-x64.exe)** · [Windows release notes](https://github.com/Attys-syttA/ATLAS/releases/tag/v2.2.13) · [Source archives](https://github.com/Attys-syttA/ATLAS/releases/tag/v2.2.13)
 
 ## Install on Windows
 
@@ -25,7 +25,7 @@ ATLAS brings agent activity, approvals and conversations together in a local das
 Open PowerShell in the folder containing the download and run this command. It only reads the file.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath '.\ATLAS-2.2.12-Setup-x64.exe'
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\ATLAS-2.2.13-Setup-x64.exe'
 ```
 
 Compare the result with the SHA-256 digest on the release page.
@@ -35,7 +35,7 @@ If the hash differs, do not run the file. A match confirms that the bytes agree 
 </details>
 
 1. Close any running copy of ATLAS. If you used the earlier test installer, uninstall it first.
-2. Open `ATLAS-2.2.12-Setup-x64.exe` and choose English or Hungarian. The desktop shortcut and the separate Codex chat launcher are optional.
+2. Open `ATLAS-2.2.13-Setup-x64.exe` and choose English or Hungarian. The desktop shortcut and the separate Codex chat launcher are optional.
 3. In **Start → ATLAS**, choose **ATLAS – Demo** to explore the dashboard or **ATLAS – Getting started** for the illustrated guide. Sending messages and starting tasks are disabled in the demo.
 4. Keep the console window open. Type **o** and press **Enter** to reopen the dashboard, or **q** and **Enter** to stop it.
 
@@ -44,7 +44,7 @@ To remove ATLAS, stop it and uninstall it from Windows Settings under **Apps**. 
 <details>
 <summary>Magyar telepítési útmutató és SmartScreen-figyelmeztetés</summary>
 
-**[Windows x64 telepítő letöltése](https://github.com/Attys-syttA/ATLAS/releases/download/v2.2.12/ATLAS-2.2.12-Setup-x64.exe)**
+**[Windows x64 telepítő letöltése](https://github.com/Attys-syttA/ATLAS/releases/download/v2.2.13/ATLAS-2.2.13-Setup-x64.exe)**
 
 **Az eredeti Codex on Crack (CoC) külön telepítése nem szükséges.** Az EXE telepíti az önálló panelt és a Node.js futtatókörnyezetet. A bemutató fiók nélkül is működik. Élő Codex-csevegéshez helyi Codex és csatlakoztatott szál kell.
 
@@ -85,7 +85,7 @@ Use Node.js 24.15 or later. Extract the whole archive before starting the panel.
 
 | Windows | Other platforms | What opens |
 | --- | --- | --- |
-| `ATLAS.cmd` | `npm run atlas` | Live overview. Use **Connect session** in the toolbar, **Launch** for configured tasks and **Approvals** for reviews. |
+| `ATLAS.cmd` | `npm run atlas` | Choose **Workspace folder** to discover local repositories and recent Codex sessions, or **Open registered profile** for manual connections, Launch and Approvals. |
 | `ATLAS-sajat.cmd` | `npm run atlas:workspace` | Temporary read-only profile. Select a folder and optionally one matching Codex log. |
 | `ATLAS-elozetes.cmd` | `npm run atlas:demo` | Eleven pages with synthetic data. Sending and launching are disabled. |
 
@@ -94,6 +94,12 @@ Select **EN** or **HU** to switch languages. Click the ATLAS logo for searchable
 Press **o** then Enter to reopen the dashboard or **q** then Enter to stop it.
 Use the normal configuration or pass an explicit path with
 `npm run atlas -- --config /path/to/panel.json`.
+
+### Workspace discovery in the development version
+
+The default window starts empty, regardless of earlier registrations. Enter a local absolute directory under **Workspace folder** and choose **Allow discovery**. ATLAS lists Git repositories directly inside the selected folder, skipping hidden directories. It treats the selected folder itself as a repository only if it has no visible child repositories. By default, ATLAS shows up to 24 main threads started in the past 30 days and updated in the last 168 hours (7 days), most recent first. Select Filter next to Codex thread to change the time window (1–720 hours) and the thread limit (1–100). Save refreshes the list immediately and keeps both settings across restarts. It associates threads with repositories using the working directory, commands and file changes. The browser receives repository names and activity counts without the commands or file contents. Linked and hidden folders are skipped. Discovery does not register sessions, enable launches or grant chat access. A partial-results notice covers the scan limits (200 repositories, the selected thread limit and the bounded local catalog). Use **Refresh** to rescan now. Revoke access or stop the panel to forget the folder.
+
+Choose **Open registered profile** to stop discovery and use existing local registrations. Passing an explicit `--config` at startup opens that profile directly. Demo and single-folder launchers retain their separate behavior.
 
 ## Resuming registered sessions
 
@@ -155,8 +161,8 @@ The [MIT license and copyright notice](LICENSE) from the original project
 are preserved. ATLAS is maintained separately from upstream. See the
 [source inventory](#sources-and-attribution).
 
-This source tree contains Core `2.2.12` and optional Panel
-`0.6.5`.
+This source tree contains Core `2.2.13` and optional Panel
+`0.6.6`.
 
 > Run subagents through Opus 5.5.
 
@@ -214,7 +220,7 @@ different served model, API route, retry, or fallback. See the
 
 ## See what is happening
 
-After using the Windows installer, open **Start → ATLAS → ATLAS 2.2.12**.
+After using the Windows installer, open **Start → ATLAS → ATLAS 2.2.13**.
 If you installed the Codex plug-in from source, you can create an optional
 [desktop shortcut](INSTALL-IN-CODEX.md#optional-windows-dashboard-shortcut).
 You can also open the panel at its localhost address. The browser dashboard

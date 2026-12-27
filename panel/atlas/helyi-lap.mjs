@@ -133,7 +133,7 @@ export function localPage({ token, team, changed = () => {} }) {
       el('section', 'pane kis mentes', el('p', 'note', tr('A kitalált adat valódinak látszik, ezért ami kimaradt, nem tűnik ki a szövegből. Keresd azt, ami nincs kiemelve, de személyről szól.')), el('p', 'sub', tr('A másolatok az „anonimizalt” almappába, a leltár az eredetiek mellé kerül: ') + j.folder), tail(j, save, box))];
   }
   function textOf(parts) {
-    const text = el('div', 'elonezet', parts.map(p => { if (!p.label) return p.text; const m = el('mark', '', p.label); if (p.old) m.title = tr('Eredeti: ') + p.old; return m; }));
+    const text = el('div', 'elonezet', parts.map(p => { if (!p.label) return p.text; const m = el('mark', '', p.label); if (p.old) m.dataset.tip = tr('Eredeti: ') + p.old; return m; }));
     text.tabIndex = 0; text.setAttribute('role', 'region'); text.setAttribute('aria-label', tr('A másolat szövege'));
     text.onmouseup = text.onkeyup = () => { const s = String(getSelection()).trim(), f = view.querySelector('#helyi-extra'); if (f && s && s.length <= 300 && !s.includes('[')) { extra = s; f.value = s; } };
     return text;

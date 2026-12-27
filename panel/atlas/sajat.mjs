@@ -5,22 +5,14 @@ import { createInterface } from 'node:readline/promises';
 import { validatePanelConfig } from '../src/config.mjs';
 import { inspectSession, isThreadId } from '../src/session-source.mjs';
 import { PanelController } from '../src/controller.mjs';
-import { canonicalDirectory, readVerifiedSync } from '../src/paths.mjs';
+import { branch, statusOnly } from './discovery.mjs';
+import { canonicalDirectory } from '../src/paths.mjs';
 import { isInsideRoot } from '../../plugins/codex-on-crack/skills/crack/scripts/lib/lead-protocol.mjs';
 import { serve, interact } from './felulet.mjs';
-import { projectRows, parseHead } from './projekt-nezet.mjs';
+import { projectRows } from './projekt-nezet.mjs';
 
 // No search for sessions, credentials, registrations or neighbouring repositories.
 // Only HEAD and the optional, explicitly supplied session are read.
-function branch(root) {
-  try {
-    const file = path.join(root, '.git', 'HEAD');
-    if (!fs.lstatSync(path.dirname(file)).isDirectory()) return null;
-    const { data } = readVerifiedSync([root], file, { exact: file, singleLink: true, maxBytes: 4096 });
-    return parseHead(data.toString('utf8'))?.name ?? null;
-  } catch { return null; }
-}
-
 // The session observer checks the registered file and workspace on each poll.
 // A fixed label prevents title lookup in the user's separate session index.
 class InputError extends Error {}
@@ -37,24 +29,6 @@ function selectedSession(file, root) {
   if (!isThreadId(identity.id)) throw new InputError('Hibás szálazonosító a naplóban. / Invalid thread ID in the log.');
   return { id: 'selected-log', label: 'Codex', file, workspace: 'selected', details: false,
     sessionId: identity.id, fileIdentity: identity.fileIdentity };
-}
-
-const eventKinds = new Set(['agent.created', 'agent.started', 'agent.returned', 'agent.cancelled',
-  'agent.failed', 'model.observed', 'plan.updated', 'review.accepted', 'tool.started', 'tool.finished']);
-const instant = value => Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : null;
-
-// Keep the standard panel shape, without passing log-derived free text to the browser.
-function statusOnly(run, name) {
-  const { id, agent, label, state, errors, start, last, span, counts, total, incomplete } = run;
-  const events = [];
-  for (const { type, at } of run.events) {
-    if (!eventKinds.has(type) || !instant(at)) continue;
-    const text = type.startsWith('tool.') ? 'Tool ' + type.slice(5) : type.replaceAll('.', ' · ');
-    events.push({ type, at: instant(at), text });
-  }
-  return { id, agent, label, state, errors, start: instant(start), last: instant(last), span, counts,
-    total, incomplete, events, plan: [], children: [], repos: [{ name, home: true }],
-    historyIndex: ['unavailable', 'unreadable'].includes(state) ? undefined : run.historyIndex };
 }
 
 export async function workspace(folder, label = '', file = '') {
@@ -156,7 +130,7 @@ if (import.meta.main) {
       const response = await fetch(web.origin + '/api/state', { headers: { Authorization: 'Bearer ' + web.token } });
       if (!response.ok || (await response.json()).projects[0].id !== 'selected') throw Error('Check failed');
       console.log('ATLAS · workspace OK');
-    } else interact(web, 'ATLAS 2.2.12 · Saját mappa / My workspace', headless);
+    } else interact(web, 'ATLAS 2.2.13 · Saját mappa / My workspace', headless);
   } catch (error) {
     console.error(error instanceof InputError ? error.message : 'A próba nem indítható. Ellenőrizd a hozzáférést. / Could not start the preview. Check access.');
     process.exitCode = 1;
