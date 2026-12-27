@@ -1,6 +1,6 @@
 # Documentation
 
-These guides cover Codex on Crack Custom. See [Sources and attribution](../SOURCES.md)
+These guides cover ATLAS. See [Sources and attribution](../SOURCES.md)
 for the project's upstream origin and licensing.
 
 - [Install in Codex](../INSTALL-IN-CODEX.md)

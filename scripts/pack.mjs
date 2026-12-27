@@ -15,7 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { inventory, selected } from './release.mjs';
+import { archiveStem, inventory, selected } from './release.mjs';
 
 const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FORBIDDEN_ENTRY = /(^|\/)(?:node_modules|\.git|dist|\.local|\.crack|sessions|captures|recordings|agent-work|superpowers)(\/|$)|\.(?:log|jsonl|zip|tar|tgz|gz)$|(^|\/)\.env|(^|\/)(?:AGENTS|CLAUDE|MEMORY)\.md$/i;
@@ -163,7 +163,7 @@ export function pack({ out = null, root = PACKAGE_ROOT, home = os.homedir(), now
     throw error;
   }
   const version = fs.readFileSync(path.join(root, 'VERSION'), 'utf8').trim();
-  const target = out ?? path.join(root, 'dist', `codex-on-crack-${version}.zip`);
+  const target = out ?? path.join(root, 'dist', `${archiveStem(version)}.zip`);
   const buffer = buildZip(entries);
   fs.mkdirSync(path.dirname(target), { recursive: true, mode: 0o755 });
   fs.writeFileSync(target, buffer, { mode: 0o644 });

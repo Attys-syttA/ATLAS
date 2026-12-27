@@ -10,8 +10,6 @@ permissions:
 jobs:
   scan:
     name: Repository security scan
-    # Keep the weekly check off the private Plus staging repository.
-    if: ${{ github.event_name != 'schedule' || !github.event.repository.private || github.event.repository.name != 'Codex-on-Crack-Plus' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

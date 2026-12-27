@@ -1,4 +1,4 @@
-# Install Codex on Crack Plus
+# Install the ATLAS plugins
 
 You need Node.js 24.15+, a Codex client with plugin support, and your own model
 access. For external Opus or Sonnet sessions, install the official Claude Code
@@ -8,7 +8,7 @@ model route.
 
 ## Install the plugins
 
-Use an extracted release from [Codex-on-Crack-Plus](https://github.com/Attys-syttA/Codex-on-Crack-Plus)
+Use an extracted release from [ATLAS](https://github.com/Attys-syttA/ATLAS)
 or a checkout in a stable folder. From its root on macOS or Linux:
 
 ```sh

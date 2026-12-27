@@ -7,10 +7,32 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ROOT_FILES = ['README.md', 'LICENSE', 'VERSION', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md', 'SOURCES.md',
+export const archiveStem = version => 'ATLAS-' + version;
+const ROOT_FILES = ['ATLAS.cmd', 'ATLAS-elozetes.cmd', 'ATLAS-sajat.cmd', 'README.md', 'LICENSE', 'VERSION', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md', 'SOURCES.md',
   'INSTALL-IN-CODEX.md', 'INSTALL-IN-OPENCODE.md', '.gitattributes', '.gitignore', 'package.json'];
 const TREES = ['plugins', 'panel', 'docs', 'examples', 'tests', 'scripts', 'legacy', '.agents/plugins'];
 const BRAND_FILES = new Set([
+  'panel/atlas/atlas.ico',
+  'panel/atlas/hatterek/branches-a.webp',
+  'panel/atlas/hatterek/branches-b.webp',
+  'panel/atlas/hatterek/branchrain-a.webp',
+  'panel/atlas/hatterek/branchrain-b.webp',
+  'panel/atlas/hatterek/circuit-a.webp',
+  'panel/atlas/hatterek/circuit-b.webp',
+  'panel/atlas/hatterek/circuitrain-a.webp',
+  'panel/atlas/hatterek/circuitrain-b.webp',
+  'panel/atlas/hatterek/codemap-a.webp',
+  'panel/atlas/hatterek/codemap-b.webp',
+  'panel/atlas/hatterek/coderain-a.webp',
+  'panel/atlas/hatterek/coderain-b.webp',
+  'panel/atlas/hatterek/corridor-a.webp',
+  'panel/atlas/hatterek/corridor-b.webp',
+  'panel/atlas/hatterek/neonvaros-a.webp',
+  'panel/atlas/hatterek/szerver-a.webp',
+  'panel/atlas/hatterek/vezerlo-a.webp',
+  'panel/atlas/hatterek/world-atlas.LICENSE.txt',
+  'panel/atlas/ikonok/Forrasok.txt',
+  'panel/atlas/ikonok/LICENSE.txt',
   'scripts/panel-shortcut.ps1', 'scripts/panel-shortcut-launch.ps1',
   'panel/assets/brand/banner_coc_plus.png', 'panel/assets/brand/icon_hexagon_minimal_coc_plus.png',
   'panel/assets/brand/icon_hexagon_coc_plus.png', 'panel/assets/brand/icon_squircle_coc_plus.png', 'panel/assets/brand/CoC_Plus_v1.2.ico',
@@ -125,7 +147,7 @@ function main() {
     if (process.argv.includes('--archive')) {
       const version = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim();
       if (!/^[a-zA-Z0-9.+-]+$/.test(version)) throw new Error('Unsafe version.');
-      process.stdout.write(JSON.stringify(buildArchive(ROOT, path.join(ROOT, 'dist', `codex-on-crack-${version}.tar.gz`))) + '\n');
+      process.stdout.write(JSON.stringify(buildArchive(ROOT, path.join(ROOT, 'dist', `${archiveStem(version)}.tar.gz`))) + '\n');
     }
   } else {
     fs.writeFileSync(manifest, expected);

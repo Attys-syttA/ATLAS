@@ -8,7 +8,8 @@ import { CrackError } from './io.mjs';
 import { createHash } from 'node:crypto';
 
 export const SCHEMA_VERSION = 1;
-export const EXTERNAL_LEAD_MODELS = Object.freeze(['claude-opus-5-5', 'claude-sonnet-5-5']);
+const SONNET_MODEL = 'claude-sonnet-5-5';
+export const EXTERNAL_LEAD_MODELS = Object.freeze(['claude-opus-5-5', SONNET_MODEL]);
 // Preserve the public default constant for existing callers and Opus sessions.
 export const EXTERNAL_LEAD_MODEL = EXTERNAL_LEAD_MODELS[0];
 export function isExternalLeadModel(model) {
@@ -462,7 +463,99 @@ export function usageProvenance({ route = LEAD_ROUTE, reportedCostUsd = null } =
   };
 }
 
-const USAGE_FIELDS = ['inputTokens', 'outputTokens', 'cacheReadInputTokens', 'cacheCreationInputTokens'];
+// The only allowed projection of result.usage. A reason replaces an invalid
+// value, so neither provider extensions nor malformed payloads can leak.
+export const TOKEN_FIELDS = Object.freeze({
+  inputTokens: 'input_tokens',
+  outputTokens: 'output_tokens',
+  cacheReadInputTokens: 'cache_read_input_tokens',
+  cacheCreationInputTokens: 'cache_creation_input_tokens',
+});
+const USAGE_FIELDS = Object.keys(TOKEN_FIELDS);
+
+function countIssue(value) {
+  if (value === undefined) return 'missing';
+  if (value === null) return 'null';
+  if (typeof value !== 'number') return 'type';
+  if (!Number.isFinite(value)) return 'non_finite';
+  if (value < 0) return 'negative';
+  if (!Number.isInteger(value)) return 'fraction';
+  return Number.isSafeInteger(value) ? null : 'unsafe';
+}
+
+function comparisonIssue({ result, current, previous, resumedFrom, model, sessionId,
+  startedAt, invocationId, version, profile, ok, scopeIssue }) {
+  if (!result) return 'missing_result';
+  if (scopeIssue) return scopeIssue;
+  if (!ok) return 'failed';
+  if (typeof sessionId !== 'string' || !sessionId || result.session_id !== sessionId) return 'session';
+  if (result.subtype !== 'success' || result.is_error || result.api_error_status != null) return 'failed';
+  if (result.subagent_stats?.spawned !== 0 || result.queued_turn_count !== 0 ||
+      result.result_index !== 0 || result.stop_reason !== 'end_turn') return 'scope';
+  // Limit certification to the observed single-model contract.
+  if (model !== SONNET_MODEL || version !== '2.1.302' || profile !== 'review') return 'unconfirmed_scope';
+  if (!current || Object.keys(current).length !== 1 || !Object.hasOwn(current, model)) return 'model';
+  if (resumedFrom === null && previous === null) return null;
+  if (!resumedFrom || !previous?.modelUsage || !previous.invocationUsage) return 'missing_baseline';
+  if (previous.ok !== true || previous.sessionId !== sessionId || resumedFrom !== sessionId ||
+      !previous.invocationId || previous.invocationId !== previous.profileInvocationId ||
+      !invocationId || previous.invocationId === invocationId) return 'predecessor';
+  if (previous.requestedModel !== model || previous.cliVersion !== version || previous.toolProfile !== profile ||
+      Object.keys(previous.modelUsage).length !== 1 || !Object.hasOwn(previous.modelUsage, model)) return 'model';
+  if (!(Date.parse(previous.startedAt) <= Date.parse(previous.endedAt) &&
+      Date.parse(previous.endedAt) <= Date.parse(startedAt))) return 'chronology';
+  if (previous.invocationUsage.scopeConfirmed !== true || previous.invocationUsage.status !== 'verified') return 'prior_scope';
+  for (const field of USAGE_FIELDS) {
+    const before = previous.modelUsage[model]?.[field];
+    if (before !== undefined && countIssue(before)) return 'invalid_baseline';
+    if (current[model][field] < before) return 'regression';
+  }
+  // An explicitly selected file can still be a stale branch. Only a host
+  // with independent ordering evidence may attest the actual predecessor.
+  if (previous.directPredecessor !== true) return 'unconfirmed_predecessor';
+  return null;
+}
+
+export function invocationUsage(context) {
+  const { result, current, model, delta, previous, resumedFrom } = context;
+  const comparison = previous === null && resumedFrom === null ? 'initial' : 'delta';
+  let issue = comparisonIssue(context);
+  const counters = comparison === 'initial' ? current?.[model] : delta?.models?.[model];
+  // Nonnegative safe operands can still overflow when combined.
+  for (const values of [USAGE_FIELDS.map(key => result?.usage?.[TOKEN_FIELDS[key]]),
+    USAGE_FIELDS.map(key => counters?.[key])]) {
+    if (!issue && values.every(value => !countIssue(value)) &&
+        !Number.isSafeInteger(values.reduce((sum, value) => sum + value, 0))) issue = 'overflow';
+  }
+  const fields = {};
+  let matched = 0;
+  let mismatch = false;
+  for (const field of USAGE_FIELDS) {
+    const value = result?.usage?.[TOKEN_FIELDS[field]];
+    const reason = context.scopeIssue === 'conflicting_results' ? 'conflicting_results' : countIssue(value);
+    const expected = counters?.[field];
+    if (reason) fields[field] = { status: 'unknown', reason };
+    else if (issue || countIssue(expected)) {
+      fields[field] = { value, status: 'unknown', reason: issue ?? 'missing_counter' };
+      // Numeric agreement alone is never a certificate of continuity.
+      if (!countIssue(expected) && ['unconfirmed_predecessor', 'prior_scope', 'unconfirmed_scope'].includes(issue)) {
+        fields[field].numericEqual = value === expected;
+      }
+    } else if (expected !== value) {
+      fields[field] = { value, status: 'mismatch', reason: 'different_count' };
+      mismatch = true;
+    } else {
+      fields[field] = { value, status: 'match' };
+      matched++;
+    }
+  }
+  // Ambiguous scope outranks arithmetic; a differing comparable field
+  // outranks missing sibling fields. Counts are never added across sources.
+  const status = issue ? (['missing_baseline', 'missing_result'].includes(issue) ? 'unknown' : 'incomparable')
+    : mismatch ? 'mismatch' : matched === USAGE_FIELDS.length ? 'verified' : matched ? 'partial' : 'unknown';
+  return { scope: 'invocation', source: 'result.usage', comparison, status, fields,
+    scopeConfirmed: issue === null, reason: issue ?? (mismatch ? 'different_count' : matched === USAGE_FIELDS.length ? null : 'incomplete') };
+}
 
 // Session totals from the CLI are cumulative. A resume must report its own
 // increment so a replay never adds the same earlier turns twice.
@@ -481,7 +574,7 @@ export function usageDelta(previous, current) {
   let available = true;
   for (const [model, entry] of Object.entries(current.modelUsage)) {
     cumulative[model] = { ...entry, counterKind: 'cumulative-session-total' };
-    const prior = previous.modelUsage[model];
+    const prior = Object.hasOwn(previous.modelUsage, model) ? previous.modelUsage[model] : undefined;
     if (!isPlainObject(prior)) {
       models[model] = { complete: false, note: 'No prior total for this model; the current total is not a delta.' };
       available = false;
@@ -491,8 +584,8 @@ export function usageDelta(previous, current) {
     let complete = true;
     for (const field of USAGE_FIELDS) {
       const before = prior[field];
-      const after = entry[field];
-      if (before === undefined || after === undefined) {
+      const after = entry?.[field];
+      if (countIssue(before) || countIssue(after)) {
         fields[field] = null;
         complete = false;
         continue;

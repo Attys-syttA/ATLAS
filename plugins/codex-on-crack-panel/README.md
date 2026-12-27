@@ -1,6 +1,6 @@
-# Codex on Crack (optional interface)
+# ATLAS Control Panel (optional interface)
 
-A local build panel for registered codex-on-crack runs:
+Use this local panel to follow registered ATLAS runs.
 
 - **Overview** — phase → lead run → recorded workers and host requests, the
   selected run's state, timings, tokens, and a tool/lifecycle activity list.
@@ -28,7 +28,7 @@ repository marketplace and only runs if you add it.
 | Surface | How to open it | Verified behavior and limits |
 | --- | --- | --- |
 | Localhost in a browser | Start `serve` and open the full local URL it prints, or use the optional Windows shortcut. | Targeted Chrome checks cover the browser interface and local session controls. |
-| Codex in the ChatGPT desktop app | Open the installed **Codex on Crack** panel from the plugin page or an available sidebar entry. Use the browser flow if the client exposes neither entry. | Panel 0.6.1 opened natively on Windows in build `26.1201.5006.0`, connected to the MCP server, rendered session data, and refreshed while reading session history. The embedded panel uses the host theme. |
+| Codex in the ChatGPT desktop app | Open the installed **ATLAS Control Panel** from the plugin page or an available sidebar entry. Use the browser flow if the client exposes neither entry. | Panel 0.6.1 opened natively on Windows in build `26.1201.5006.0`, connected to the MCP server, rendered session data, and refreshed while reading session history. The embedded panel uses the host theme. |
 | Codex extension for VS Code | Use the localhost browser flow. | The direct panel route is unavailable in the inspected Windows extension build `26.51201.41126`. Other VS Code builds were not verified. |
 
 The [MCP App deep-link format](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md#deep-links)
@@ -101,7 +101,7 @@ or pass the full canonical path to `--session FILE`.
 In a scratch home first:
 
 ```sh
-CODEX_HOME=/absolute/scratch-home codex plugin marketplace add /absolute/codex-on-crack
+CODEX_HOME=/absolute/scratch-home codex plugin marketplace add /absolute/ATLAS
 CODEX_HOME=/absolute/scratch-home codex plugin add codex-on-crack-panel@codex-on-crack
 ```
 
@@ -120,7 +120,7 @@ fallback has none of these features.
 
 | Feature | What the panel does | Needs from the host |
 | --- | --- | --- |
-| Entrypoints | One **Codex on Crack** entrypoint supports global and thread placement. It accepts an optional registered `runId` or `reviewId`. The review tool can select a review in the same surface without advertising another entrypoint. An unknown id selects nothing, and the panel says so. | `openai/ui` entrypoints |
+| Entrypoints | One **ATLAS Control Panel** entrypoint supports global and thread placement. It accepts an optional registered `runId` or `reviewId`. The review tool can select a review in the same surface without advertising another entrypoint. An unknown id selects nothing, and the panel says so. | `openai/ui` entrypoints |
 | Deep links | Accepts app-relative links only: `/`, `/overview`, `/review`, `/usage`, `/runs/<id>`, `/reviews/<id>`. A link selects a registered item. It never navigates away or starts an action, and other links are refused with a notice. | `openai/deepLink` in host context |
 | Selection context | When you click a run or review, the panel shares bounded facts about it: id, label, state, model or gate, timing, and counts. It never shares transcripts, activity, logs, run errors, evidence, hashes, or paths. Opening the panel or following a link shares nothing. | `openai/modelContext`, or standard `updateModelContext` with text |
 | Discuss in chat… | Shows the exact one-line message for the selected run or review. The message is sent as you only when you confirm, and is never sent automatically. | `openai/message`, or standard `message` with text |
@@ -400,7 +400,7 @@ browser icon.
 Select **Connect sessions** (**Munkamenet csatlakoztatása**), then **Search
 available sessions** (**Elérhető munkamenetek keresése**). The first search reads a bounded set of
 local rollout headers. It lists unregistered sessions by default. Change
-**Csatlakoztatás állapota** to show all or registered sessions. Unavailable rows
+**Connection status** (**Csatlakoztatás állapota**) to show all or registered sessions. Unavailable rows
 show the reason next to their checkbox.
 Typing filters the current snapshot. Use an explicit refresh to change its date
 range. The browser does not submit the whole transcript or start a model turn.
@@ -414,16 +414,16 @@ title when available. A custom label takes priority. Multiselect requires a
 stable filesystem file identity. The list identifies unsupported filesystems
 per source.
 
-In **Áttekintés** (Overview), use the project and session label buttons or hide
+In **Overview** (**Áttekintés**), use the project and session label buttons or hide
 a session. Removing a registration leaves the original log in place. A session
 with dependent activity can be hidden. A missing log leaves the registration
 available for reconnection to the same session. In the browser dashboard,
 session cards show role, model and last recorded activity. Activity
 is dated and shown newest first.
 
-**Ellenőrzés** (Review) saves feedback for the agent's next checkpoint.
+**Review** (**Ellenőrzés**) saves feedback for the agent's next checkpoint.
 Approving a specific revision and requesting changes are separate actions.
-**Használat és útvonalak** (Usage & routes) records usage and route evidence.
+**Usage & routes** (**Használat és útvonalak**) records usage and route evidence.
 Recent log activity and an available service route do not establish an active
 turn in Codex Desktop or VS Code.
 

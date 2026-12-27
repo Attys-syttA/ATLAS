@@ -89,7 +89,9 @@ authorized Claude source review, choose the `review` tool profile. For an
 authorized protected Antigravity review, prepare the same evidence bundle and
 invoke `scripts/antigravity.mjs --profile review` as described in the review
 reference. Check the returned evidence receipts before accepting the review.
-Record ordinary Antigravity text opinions separately from source review.
+When both companions are requested, follow the [companion roles](references/protected-review.md#companion-roles)
+for independent Opus review and Antigravity text advice. Record advice separately
+and keep any unmet protected review requirement open.
 
 Use native completion/wait mechanisms. Do not poll a healthy worker, duplicate
 its discovery, or edit its owned files. Continue only independent useful work.

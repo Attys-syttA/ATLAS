@@ -116,7 +116,7 @@ export function privacyProject(value) {
   function clean(v,key='') {
     if(v===null||typeof v==='boolean'||typeof v==='number')return v;
     if(Array.isArray(v))return v.map(x=>clean(x,key));
-    if(typeof v==='object')return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,clean(x,k)]));
+    if(typeof v==='object')return Object.fromEntries(Object.entries(v).filter(([k])=>key!=='usage'||k!=='display').map(([k,x])=>[k,clean(x,k)]));
     if(typeof v!=='string')return null;
     if(['workspaceId','id','run','runId','agentId','parent','parentRunId','agentRef','task','reviewId','profileId','activeRun','runs','from'].includes(key))return v?alias(v):v;
     if(['model','requestedModel','reportedModel','attestedModel'].includes(key))return safeModelLabel(v);

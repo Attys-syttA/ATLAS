@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.2.9 · 2026-12-27
+
+- Keep active ChatGPT streams open for up to 15 minutes. Stop a reply or summary without losing the draft.
+- Preserve long ChatGPT replies and upgrade existing history in place. Explain account restrictions and temporary outages. Reduce API reservations for bounded text requests.
+
+- Add account chat with local history, adjustable context, explicit summary review and billing notices. Offer optional registered Codex thread chat and a separate, opt-in API mode with a local budget.
+
+- Launch ATLAS with a bilingual dashboard, searchable help, appearance settings and a link to the live controls. Keep the existing plugin IDs and configuration.
+- Separate registered projects from the temporary read-only workspace and the synthetic demo. Use single-use browser launch tickets.
+
+- Review Claude usage and resumed session accounting with synthetic events.
+- Clarify companion roles and protected Antigravity reviews.
+- Update locked dependencies and Windows drive handling in Panel 0.6.2.
+- Make panel dates, completed counts, lifecycle notices, route details, and review history follow the selected English or Hungarian language. Preserve user-authored text.
+- Use English menu names first in the English guides.
+- Retain a bounded 64 KiB index of compaction byte ranges in the original log, with newest-first lookup and whole-record eviction. Oversized summaries stay outside activity parsing.
+- Translate the exact active-run counter notice in Hungarian.
+
 ## 2.2.8+codex.20261209 · 2026-12-09
 
 - Panel 0.6.1 disables automatic Zod runtime code generation before

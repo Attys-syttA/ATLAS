@@ -17,7 +17,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { clean } from './src/adapter.mjs';
-import { safeModelLabel, safeReplay, validateEvent } from './src/model.mjs';
+import { MAX_TOKENS, tokenRow, projectCall, safeModelLabel, safeReplay, validateEvent } from './src/model.mjs';
 
 const USAGE_KEY_MAP = ['inputTokens', 'outputTokens', 'cacheReadInputTokens', 'cacheCreationInputTokens'];
 const MODES = new Set(['external-lead', 'solo', 'delegated']);
@@ -25,6 +25,25 @@ const TOOL_PROFILES = new Set(['files', 'terminal', 'review']);
 const FAILURE_KINDS = new Set(['authentication_required', 'model_mismatch', 'incomplete_result', 'process_failed', 'deadline', 'run_failed']);
 const BILLING = new Set(['not-billed-via-api', 'api-billed', 'unknown']);
 const SAFE_ID = /[^A-Za-z0-9._:-]/g;
+
+// Project only counter metadata, never arbitrary keys from a saved summary.
+function invocationView(check) {
+  if (check?.source !== 'result.usage' || check.scope !== 'invocation') return {};
+  const code = value => typeof value === 'string' && /^[a-z_]{1,32}$/.test(value) ? value : null;
+  const fields = {};
+  for (const key of USAGE_KEY_MAP) {
+    const field = check.fields?.[key];
+    if (!field) continue;
+    fields[key] = { status: code(field.status) };
+    if (Number.isSafeInteger(field.value) && field.value >= 0) fields[key].value = field.value;
+    if (field.reason) fields[key].reason = code(field.reason);
+    if (typeof field.numericEqual === 'boolean') fields[key].numericEqual = field.numericEqual;
+  }
+  return { invocationUsage: {
+    scope: check.scope, source: check.source, status: code(check.status), fields,
+    comparison: code(check.comparison), reason: code(check.reason), scopeConfirmed: check.scopeConfirmed === true,
+  } };
+}
 
 function readJson(file) {
   try {
@@ -127,7 +146,7 @@ function usageEvent(run, model, usage, at, eventId, completeness, counterKind) {
   for (const field of USAGE_KEY_MAP) {
     const value = usage?.[field];
     if (value === undefined || value === null) continue;
-    if (!Number.isSafeInteger(value) || value < 0) return null;
+    if (!Number.isSafeInteger(value) || value < 0 || value > MAX_TOKENS) return null;
     projected[field] = value;
   }
   if (!Number.isSafeInteger(projected.inputTokens) || !Number.isSafeInteger(projected.outputTokens)) return null;
@@ -144,8 +163,8 @@ function usageEvent(run, model, usage, at, eventId, completeness, counterKind) {
 
 function usageLine(usage) {
   if (!usage) return 'usage not recorded for this invocation';
-  const total = (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0) + (usage.cacheReadInputTokens ?? 0) + (usage.cacheCreationInputTokens ?? 0);
-  const parts = [`${total.toLocaleString('en-US')} tokens recorded`];
+  const total = tokenRow(usage).total;
+  const parts = [total === null ? 'Partial session counters' : `${total.toLocaleString('en-US')} tokens recorded`];
   if (typeof usage.billedUsd === 'number') parts.push(`billed $${usage.billedUsd.toFixed(2)}`);
   else if (typeof usage.equivalentUsd === 'number') parts.push(`list-price equivalent $${usage.equivalentUsd.toFixed(2)} (not a charge)`);
   else parts.push('cost unavailable');
@@ -154,11 +173,10 @@ function usageLine(usage) {
 
 // Map one run directory. Works before the run finishes: run.json plus the event
 // stream are enough for a provisional state.
-export function bridgeRun(runDir, index, { clock = () => new Date() } = {}) {
+export function bridgeRun(runDir, index, { clock = () => new Date(), annotate } = {}) {
   const dir = path.resolve(runDir);
   const summary = readJson(path.join(dir, 'summary.json'));
   const profile = readJson(path.join(dir, 'run.json'));
-  const resumeDelta = readJson(path.join(dir, 'resume-delta.json'));
   if (summary === null && profile === null) throw new Error(`--run ${runDir} has no readable run.json or summary.json`);
   // Prefer the already-redacted public stream when it exists.
   const publicStream = readJsonl(path.join(dir, 'events.public.jsonl'));
@@ -166,7 +184,9 @@ export function bridgeRun(runDir, index, { clock = () => new Date() } = {}) {
 
   const streamedSession = raw.find((event) => event.type === 'agent.created' && typeof event.data?.sessionId === 'string')?.data.sessionId;
   const sessionId = summary?.sessionId || streamedSession || null;
-  const sessionToken = sessionId === null ? 'nosession' : crypto.createHash('sha256').update(sessionId).digest('hex').slice(0, 8);
+  const sessionToken = crypto.createHash('sha256').update(JSON.stringify([
+    summary?.agentId ?? profile?.identity?.agentId, sessionId || index,
+  ])).digest('hex').slice(0, 20);
   const baseId = safeId(summary?.agentId ?? profile?.identity?.agentId, `run-${index + 1}`);
   const mode = MODES.has(summary?.mode) ? summary.mode : MODES.has(profile?.mode) ? profile.mode : 'unknown';
   const toolProfile = TOOL_PROFILES.has(summary?.toolProfile) ? summary.toolProfile : TOOL_PROFILES.has(profile?.toolProfile) ? profile.toolProfile : 'unknown';
@@ -192,12 +212,20 @@ export function bridgeRun(runDir, index, { clock = () => new Date() } = {}) {
   const events = [];
   let seq = 0;
   let provisionalSession = null;
+  let terminal = null;
+  let repeated = false;
   for (const source of raw) {
     if (!source || typeof source.type !== 'string') continue;
     const at = typeof source.at === 'string' && Number.isFinite(Date.parse(source.at)) ? source.at : (run.startedAt ?? clock().toISOString());
     if (source.type === 'usage.recorded') {
       // Session totals are emitted once, below, from the authoritative source.
-      if (source.data?.usageScope === 'session') provisionalSession = { ...source, at };
+      if (source.data?.usageScope === 'session') {
+        provisionalSession = { ...source, at };
+        if (source.data.completeness === 'final') {
+          if (terminal) repeated = true;
+          terminal = source;
+        }
+      }
       continue;
     }
     const projected = projectEvent({ ...source, eventId: `run-${index + 1}-${seq}` }, run);
@@ -208,8 +236,88 @@ export function bridgeRun(runDir, index, { clock = () => new Date() } = {}) {
     seq += 1;
   }
 
-  const deltaModels = resumeDelta?.delta?.models ?? resumeDelta?.models ?? null;
-  const deltaCounterKind = resumeDelta?.delta?.counterKind ?? resumeDelta?.counterKind ?? null;
+  const final = terminal;
+  const reported = summary?.modelUsage ?? final?.usage;
+  const reportTime = final ? final.at : run.endedAt;
+  const turn = 'turn-' + (index + 1);
+  const identity = summary?.invocationId ?? profile?.invocationId ?? final?.invocationId;
+  const agentId = summary?.agentId ?? profile?.identity?.agentId;
+  const bound = typeof identity === 'string' && identity && typeof sessionId === 'string' && sessionId
+    && (!profile?.identity?.agentId || !summary?.agentId || profile.identity.agentId === summary.agentId)
+    && (!profile?.invocationId || profile.invocationId === identity)
+    && raw.every(e => (!e?.invocationId || e.invocationId === identity) &&
+      (!e?.agentId || !agentId || e.agentId === agentId) &&
+      (!e?.runId || !summary?.runId || e.runId === summary.runId) &&
+      (!e?.data?.sessionId || e.data.sessionId === sessionId));
+  const saved = summary?.invocationUsage;
+  const streamed = final?.data.invocationUsage;
+  // A mismatch label with four matching fields is not a usable call record.
+  const malformed = [saved, streamed].some(c => c?.status === 'mismatch' &&
+    USAGE_KEY_MAP.every(k => c.fields?.[k]?.status === 'match'));
+  const correlated = bound && !malformed && (!final || final.invocationId === identity);
+  const validTime = typeof reportTime === 'string' && Number.isFinite(Date.parse(reportTime))
+    && (!run.startedAt || Date.parse(reportTime) >= Date.parse(run.startedAt))
+    && !events.some(e => ['agent.created','agent.started'].includes(e.type) && Date.parse(e.at) > Date.parse(reportTime));
+  const multiple = Object.keys(reported ?? {}).length > 1;
+  const data = final?.data;
+  // Combine signals from this invocation. A sidecar identifies only a predecessor.
+  const resumed = [data?.resumed, data?.includesPriorTurns].some(flag => flag !== undefined && flag !== false)
+    || data?.delta != null || data?.deltaScope != null
+    || (data?.counterKind !== undefined && data.counterKind !== 'authoritative-total')
+    || summary?.resumedFrom != null || (profile?.invocationId === identity && !!identity && profile?.resume != null)
+    || saved?.comparison === 'delta' || streamed?.comparison === 'delta';
+  const disagreement = saved && streamed && JSON.stringify(invocationView(saved)) !== JSON.stringify(invocationView(streamed));
+  let check = streamed ?? saved;
+  const scoped = check?.scope === 'invocation' && !!check.source;
+  // The profile cannot supply a missing summary identity, even when there
+  // is no final event. Retain the numbers without certifying that pairing.
+  const totalsDisagree = summary?.modelUsage && final?.usage && (
+    Object.keys(final.usage).length !== Object.keys(reported).length ||
+    Object.entries(reported).some(([m, row]) => !Object.hasOwn(final.usage, m) ||
+      USAGE_KEY_MAP.some(k => (final.usage[m]?.[k] ?? null) !== (row?.[k] ?? null))));
+  if (!events.some(e => e.type === 'agent.created' || e.type === 'agent.started') &&
+      Number.isFinite(Date.parse(run.startedAt))) {
+    events.unshift(projectEvent({type:'agent.created', eventId:'run-'+(index+1)+'-start', at:run.startedAt}, run));
+  }
+  // Match bridgeRuns' stable playback order before testing turn boundaries.
+  events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const unboundEvidence = raw.some(e => ['agent.created', 'agent.started', 'model.observed'].includes(e?.type)
+    && (e.invocationId !== identity || typeof e.at !== 'string' || !Number.isFinite(Date.parse(e.at))));
+  // A saved failure can veto certification, never supply evidence to an
+  // earlier frame. A model must already be visible in the current turn.
+  const start = events.findLastIndex(e => e.type === 'agent.started' || e.type === 'agent.created');
+  const observed = events.slice(start + 1).filter(e => e.type === 'model.observed');
+  const invalidTurn = start < 0 || unboundEvidence || events.some(e => e.type === 'agent.failed' || e.type === 'agent.cancelled')
+    || !observed.length || observed.some(e => Date.parse(e.at) > Date.parse(reportTime) ||
+      !Object.hasOwn(reported ?? {}, e.data.model));
+  const inconsistent = invalidTurn || !correlated || !validTime || (summary && summary.invocationId !== identity)
+    || multiple || summary?.ok === false || totalsDisagree
+    || (summary?.requestedModel && reported && !Object.hasOwn(reported, summary.requestedModel));
+  if (scoped && (resumed || repeated || disagreement || (inconsistent && (check.scopeConfirmed || check.status === 'verified')) ||
+      (check.scopeConfirmed && check.comparison !== 'initial'))) {
+    const negative = [streamed, saved].find(c => c?.status === 'incomparable' && c.reason && c.reason !== 'unconfirmed_predecessor');
+    const reason = negative?.reason || (['unknown', 'partial'].includes(check.status) && check.reason) || 'unconfirmed_predecessor';
+    const fields = Object.fromEntries(USAGE_KEY_MAP.map(key => {
+      const value = check.fields?.[key]?.value;
+      const disputed = disagreement && saved.fields?.[key]?.value !== streamed.fields?.[key]?.value;
+      return [key, { status: 'unknown', reason, value: disputed ? undefined : value }];
+    }));
+    const status = ['partial','unknown'].includes(check.status) ? check.status : 'incomparable';
+    check = { ...check, comparison: resumed ? 'delta' : null, scopeConfirmed: false, status, reason, fields };
+  }
+  // The saved label is also consumed outside the viewer. Apply the same
+  // completeness checks before publishing it or building a private note.
+  if (scoped && check.status === 'verified') {
+    const call = projectCall(check);
+    const session = tokenRow(Object.values(reported ?? {})[0]);
+    if (call?.status !== 'verified') {
+      check = { ...check, status: call?.status ?? 'unknown', scopeConfirmed: call?.status === 'mismatch' };
+    } else if (session.total === null) {
+      check = { ...check, status: 'incomparable', scopeConfirmed: false };
+    } else if (USAGE_KEY_MAP.some(k => call.values[k] !== session[k])) {
+      check = { ...check, status: 'mismatch', reason: 'different_count' };
+    }
+  }
   const usage = {
     label,
     agentId: run.agentId,
@@ -217,21 +325,45 @@ export function bridgeRun(runDir, index, { clock = () => new Date() } = {}) {
     toolProfile: run.toolProfile,
     state: run.state,
     models: {},
-    delta: deltaModels === null ? null : { counterKind: deltaCounterKind, models: deltaModels, note: 'This invocation only. Never add it to the cumulative totals.' },
+    ...invocationView(check),
+    delta: null,
     note: 'Authoritative cumulative session totals per model. Never add successive runs together.',
   };
-  const reported = summary?.modelUsage;
+  for (const event of events) event.data.turn = turn;
   if (reported && typeof reported === 'object' && Object.keys(reported).length) {
-    const at = run.endedAt ?? run.startedAt ?? clock().toISOString();
+    const at = reportTime;
     for (const [model, entry] of Object.entries(reported)) {
+      if (!validTime || (scoped && !correlated)) continue;
       const event = usageEvent(run, model, entry, at, `run-${index + 1}-usage-${Object.keys(usage.models).length}`, 'final', 'authoritative-total');
       if (event === null) continue;
+      event.data.turn = turn;
+      if (multiple) event.data.multiple = 'yes';
+      const projected = projectCall(check);
+      if (correlated && projected) {
+        // Local scope comes from the checked invocation, never from turn numbering.
+        const usable = !multiple && !repeated && check.scopeConfirmed === true &&
+          summary?.ok !== false && (!summary?.requestedModel || summary.requestedModel === model);
+        if (usable && check.comparison === 'initial') {
+          event.comparison = 'initial';
+        }
+        event.data.call = projected;
+        const delta = data?.delta;
+        if (!inconsistent && !repeated && delta?.counterKind === 'delta-this-invocation' && delta.models?.[model]) {
+          const row = tokenRow(delta.models[model]);
+          if (USAGE_KEY_MAP.some(k => row[k] !== null)) usage.delta = {
+            counterKind: delta.counterKind,
+            models: { [model]: Object.fromEntries(USAGE_KEY_MAP.map(k => [k, row[k]])) },
+            note: 'Difference from the selected baseline. Do not add it to the cumulative totals.',
+          };
+        }
+        if (annotate) event.supplement = annotate({ check, entry, model, delta: usage.delta?.models[model], multiple });
+      }
       events.push(event);
       usage.models[model] = {
         ...Object.fromEntries(USAGE_KEY_MAP.map((field) => [field, Number.isSafeInteger(entry[field]) ? entry[field] : null])),
-        equivalentUsd: typeof entry.costUSD === 'number' && Number.isFinite(entry.costUSD) ? entry.costUSD : (typeof summary.usage?.equivalentUsd === 'number' ? summary.usage.equivalentUsd : null),
-        billedUsd: typeof summary.usage?.billedUsd === 'number' ? summary.usage.billedUsd : null,
-        billing: BILLING.has(summary.usage?.billing) ? summary.usage.billing : null,
+        equivalentUsd: typeof entry.costUSD === 'number' && Number.isFinite(entry.costUSD) ? entry.costUSD : (typeof summary?.usage?.equivalentUsd === 'number' ? summary.usage.equivalentUsd : null),
+        billedUsd: typeof summary?.usage?.billedUsd === 'number' ? summary.usage.billedUsd : null,
+        billing: BILLING.has(summary?.usage?.billing) ? summary.usage.billing : null,
         note: 'List-price equivalent from the CLI, not an actual charge.',
       };
     }
@@ -240,6 +372,7 @@ export function bridgeRun(runDir, index, { clock = () => new Date() } = {}) {
     for (const [model, entry] of Object.entries(provisionalSession.usage ?? provisionalSession.data.usage)) {
       const event = usageEvent(run, model, entry, provisionalSession.at, `run-${index + 1}-usage-${Object.keys(usage.models).length}`, 'provisional', 'cumulative-snapshot');
       if (event === null) continue;
+      event.data.turn = turn;
       events.push(event);
       usage.models[model] = {
         ...Object.fromEntries(USAGE_KEY_MAP.map((field) => [field, Number.isSafeInteger(entry?.[field]) ? entry[field] : null])),
@@ -252,6 +385,18 @@ export function bridgeRun(runDir, index, { clock = () => new Date() } = {}) {
     usage.note = 'Running session counter while the run is still active.';
   } else {
     usage.note = 'No usage counter was recorded for this run yet; nothing is inferred.';
+  }
+
+  // A complete invocation can survive missing session counters. Anchor it to
+  // the terminal record, never to the start, and never invent a session row.
+  if (!Object.keys(usage.models).length && validTime && correlated && projectCall(check)) {
+    const event = events.find(e => ['agent.returned','agent.failed'].includes(e.type) &&
+      Date.parse(e.at) >= Date.parse(reportTime));
+    if (event) {
+      event.data.call = projectCall(check);
+      if (event.data.call.status === 'verified') event.data.call.status = 'incomparable';
+      if (annotate) event.supplement = annotate({check, multiple, entry: null});
+    }
   }
 
   // A final, meaningful "latest activity": the tool mix plus visible usage.
@@ -274,6 +419,13 @@ export function bridgeRun(runDir, index, { clock = () => new Date() } = {}) {
     data: { text: activity },
   }));
 
+  // Mark the earliest actual observation, without inventing a start time.
+  // Even a summary-only failure must terminate the previous call's display.
+  if (!events.some(e => e.type === 'agent.created' || e.type === 'agent.started')) {
+    const first = events.reduce((a,b) => Date.parse(a.at) <= Date.parse(b.at) ? a : b);
+    first.data.turn = turn;
+    first.data.boundary = 'unbound';
+  }
   return { run, events, usage };
 }
 

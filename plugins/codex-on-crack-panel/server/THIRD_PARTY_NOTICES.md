@@ -494,11 +494,11 @@ CC-BY-4.0. See https://creativecommons.org/licenses/by/4.0/legalcode for
 the full license text.
 ```
 
-## @modelcontextprotocol/sdk@1.32.2
+## @modelcontextprotocol/sdk@1.32.3
 
 License: `MIT`.
 
-MCP server, transports and protocol schemas. [Source revision](https://github.com/modelcontextprotocol/typescript-sdk/tree/3b73021a0a2272c0c04c3917bcdb03398b3ec63f) · [npm release metadata](https://registry.npmjs.org/%40modelcontextprotocol%2Fsdk/1.32.2).
+MCP server, transports and protocol schemas. [Source revision](https://github.com/modelcontextprotocol/typescript-sdk/tree/430ae35504035ccc309a7d199c74a12c20dd2962) · [npm release metadata](https://registry.npmjs.org/%40modelcontextprotocol%2Fsdk/1.32.3).
 
 `LICENSE`
 

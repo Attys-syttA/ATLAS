@@ -13,12 +13,16 @@ test('tail enforces a 15 MiB record limit and reads the following record', async
   await fs.writeFile(file, JSON.stringify(meta('root')) + '\n');
   await fs.appendFile(file, row(record('turn_context', { model: 'at-limit' }), limit));
   await fs.appendFile(file, row(record('turn_context', { model: 'over-limit' }), limit + 1));
+  await fs.appendFile(file, row({ timestamp: at, ordinal: 4, type: 'compacted', payload: {} }, limit + 1));
   await fs.appendFile(file, JSON.stringify(record('event_msg', { type: 'task_started' })) + '\n');
 
   const tail = new Tail(file, 0, false);
   do { await tail.poll(); } while (tail.status === 'Loading');
   assert.equal(tail.status, 'Watching');
   assert.equal(tail.adapter.errors, 1);
+  assert.equal(tail.skippedCompactions, 0);
+  assert.equal(tail.summaryRange(0).length, limit + 1);
+  assert.equal(tail.historyIndex.retained, 1);
   const [session] = reduceEvents(tail.adapter.events);
   assert.equal(session.model, 'at-limit');
   assert.equal(session.status, 'Working');
@@ -35,3 +39,46 @@ test('tail handles partial UTF8, malformed lines, append, truncate, and missing 
 test('native task-name delegation aliases to the attached child session',()=>{const root=adapter('root');root.ingest(record('response_item',{type:'function_call',name:'spawn_agent',call_id:'call',arguments:'{"task_name":"builder"}'}),2);root.ingest(record('response_item',{type:'function_call_output',call_id:'call',output:'{"task_name":"/root/builder"}'}),3);const child=adapter('child','root');child.agentPath='/root/builder';assert.equal(reduceEvents(selectEvents([root,child],'root')).length,2)});
 test('explicit event feed validates and preserves review evidence',()=>{const a=new Adapter({source:'explicit',normalized:true});a.ingest({schemaVersion:1,eventId:'1',agentId:'root',at,type:'review.accepted',data:{}},1);a.ingest({schemaVersion:1,eventId:'bad',agentId:'root',at,type:'invented',data:{}},2);assert.equal(a.errors,1);assert.equal(reduceEvents(a.events)[0].status,'Accepted')});
 test('explicit feed privacy drops arbitrary payload and hides descriptions',()=>{const a=new Adapter({source:'explicit',normalized:true});a.ingest({schemaVersion:1,eventId:'1',agentId:'root',at,type:'agent.created',extra:'SECRET',data:{title:'SECRET',assignment:'SECRET',extra:'SECRET'}},1);assert(!JSON.stringify(a.events).includes('SECRET'))});
+
+test('summary index evicts only the oldest full records, including after wrap and reset', async t => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ranges-'));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'log.jsonl');
+  const tail = new Tail(file, 0, false);
+  const { capacity } = tail.historyIndex;
+  const rows = Array.from({ length: capacity + 4 }, (_, n) =>
+    JSON.stringify({ timestamp: at, type: 'compacted', payload: { n, name: 'ő' } }));
+  const data = Buffer.from(rows.join('\n'));
+  await fs.writeFile(file, data);
+  await tail.poll();
+  assert.equal(tail.historyIndex.older, 3);
+  assert.ok(tail.pending.length);
+  await fs.appendFile(file, '\n');
+  await tail.poll();
+  assert.deepEqual(tail.historyIndex, { capacity, retained: capacity, older: 4 });
+  for (const i of [0, 1, capacity - 1]) {
+    const { offset, length } = tail.summaryRange(i);
+    assert.equal(data.subarray(offset, offset + length).toString(), rows.at(-1 - i));
+  }
+  assert.equal(tail.summaryRange(capacity), null);
+  await fs.writeFile(file, '{}\n');
+  await tail.poll();
+  assert.equal(tail.summaryRange(0), null);
+  assert.equal(tail.skippedCompactions, 0);
+});
+test('index only finished large summaries, never nested or normalized records', () => {
+  const header = Buffer.from(JSON.stringify({ timestamp: at, type: 'compacted', payload: {} }));
+  const padding = Buffer.alloc(15 * 1024 * 1024, 32);
+  for (const mode of ['native', 'nested', 'normalized']) {
+    const tail = new Tail('unused', 0, false, mode === 'normalized');
+    if (mode === 'nested') tail.fragment(Buffer.from('{"payload":'), null);
+    tail.fragment(header.subarray(0, 3), null);
+    tail.fragment(header.subarray(3), null);
+    tail.fragment(padding, null);
+    assert.equal(tail.summaryRange(0), null);
+    assert.equal(tail.parts.length, 0);
+    tail.fragment(Buffer.alloc(0), tail.pending.length);
+    assert.equal(tail.historyIndex.retained, Number(mode === 'native'));
+    assert.equal(tail.adapter.errors, Number(mode !== 'native'));
+  }
+});

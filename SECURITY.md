@@ -9,6 +9,37 @@ The three core skills guide the agent, which can edit project files through its
 existing tools within the user’s authorization. The optional panel has a separate
 skill and server. The bundled scripts have the filesystem effects listed below.
 
+## ATLAS chat
+
+The registered panel accepts local, authenticated requests. Anyone with access
+to the running panel can act as its signed-in account. Keep the panel address
+and its access token private. Use separate OS accounts on a shared computer.
+
+- ChatGPT sign-in uses the system browser and a temporary loopback callback.
+  Access and refresh tokens stay in process memory. The registration identifiers
+  in `~/.atlas-chatgpt/registrations.sqlite` let you recognise returning accounts.
+  Signing out attempts remote revocation and clears the local session.
+- The unencrypted local file `~/.atlas-chatgpt/history.sqlite` holds completed
+  questions, replies, titles, summaries and settings. Protect your home folder
+  and backups. Sign-out leaves history intact. Deleting a conversation removes
+  the local record only. On first use ATLAS upgrades older reply limits in a
+  transaction. Close older instances before opening the same history.
+- OpenAI receives your draft and the selected prior exchanges and summary.
+  A separate summary request sends the previous summary and up to six older
+  exchanges for the selected account. Review the context and plan allowance
+  before approving. The panel does not sync web history or switch to an API
+  key if plan access fails. Extra credits may cost money.
+- The separate `--openai` mode uses `ATLAS_OPENAI_API_KEY` from the launching
+  process. Never put it in a shared script or send it to the browser. Confirming
+  a quote sends the reviewed text and recent context to OpenAI. The local
+  ledger `~/.atlas-openai/budget.sqlite` stores amounts and reservation IDs.
+  Unverified usage leaves the reservation in place. The budget cannot enforce
+  a spending limit across other clients or account-level charges.
+- `--codex-chat` enables interaction with explicitly registered detailed
+  threads. Treat their messages as private. A send can start work or queue
+  instructions under that thread's permissions and billing settings. Review
+  the selected workspace, thread and permissions before sending.
+
 ## What the scripts may write
 
 - `$CODEX_HOME/crack/crack.toml`, `$CODEX_HOME/agents/crack_*.toml`, and their
@@ -73,7 +104,7 @@ schema took roughly 0.3 microseconds more per response with JIT disabled.
 
 Hosted CodeQL retained the same static finding and all four data-flow
 traces. The maintainers closed it as mitigated after comparing that
-result with the controlled audit. See [CodeQL alert #1](https://github.com/Attys-syttA/Codex-on-Crack-Plus/security/code-scanning/1).
+result with the controlled audit. See [CodeQL alert #1](https://github.com/Attys-syttA/ATLAS/security/code-scanning/1).
 
 The identical JIT-disabled UI bundle opened in Codex mode in the Windows
 ChatGPT desktop app (26.1201.5006.0), connected to the local MCP server,

@@ -36,7 +36,13 @@ export class Adapter {
       if(r.type==='plan.updated'){if(!Array.isArray(src.steps))throw Error('Invalid plan');data.steps=src.steps.map((s,i)=>({step:this.details?clean(s?.step,true):`Plan step ${i+1}`,status:s?.status}))}
       if(r.type==='verification.reported')data.status=src.status;
       if(r.type==='tool.started'||r.type==='tool.finished')data.text=`${clean(src.toolName)||'Tool'} ${r.type==='tool.started'?'started':src.isError?'failed':'finished'}`;
-      if(r.type==='usage.recorded')Object.assign(data,projectUsage(src,this.details));
+      if (typeof src.turn === 'string' && /^turn-\d+$/.test(src.turn)) data.turn = src.turn;
+      if (src.boundary === 'unbound') data.boundary = 'unbound';
+      if (src.call !== undefined) data.call = src.call;
+      if (r.type === 'usage.recorded') {
+        Object.assign(data, projectUsage(src, this.details));
+        if (src.multiple === 'yes') data.multiple = 'yes';
+      }
       if(typeof src.text==='string'&&src.text)data.text=this.details?clean(src.text,true):r.type.replaceAll('.',' · ');
       this.events.push(validateEvent({schemaVersion:1,eventId:r.eventId,agentId:r.agentId,parentAgentId:r.parentAgentId||null,at:r.at,type:r.type,data}));this.id ||= r.agentId;
     }catch{this.errors++}return}

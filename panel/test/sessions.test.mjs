@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { requireFileSymlink } from '../../tests/link-fixture.mjs';
-import {connectSession} from '../src/connect.mjs';
+import {connectSession,registeredWorkspace} from '../src/connect.mjs';
 import {loadPanelConfig,validatePanelConfig} from '../src/config.mjs';
 import {PanelController} from '../src/controller.mjs';
 const row=(type,payload,n=0)=>JSON.stringify({type,payload,timestamp:`2026-10-02T00:00:${String(n).padStart(2,'0')}.000Z`})+'\n';
@@ -191,4 +191,13 @@ test('links registered child threads by explicit parent in the same workspace',a
   assert.equal(runs.find(r=>r.id===child.sessionId).agents[0].status,'Returned');
   assert.equal(runs.find(r=>r.id===unrelated.sessionId).parentRunId,null);
   assert.equal(runs.find(r=>r.id===unrelated.sessionId).sessionRole,'unknown');
+});
+
+test('one folder named with E: and e: stays one workspace and keeps its registered id', () => {
+  const windows = { real: (root) => root, key: (root) => root.toLowerCase() };
+  const lower = { id: 'workspace-lower', root: 'e:\\work' }, upper = { id: 'workspace-upper', root: 'E:\\work' };
+  assert.equal(registeredWorkspace([lower], 'E:\\work', windows), lower);
+  assert.equal(registeredWorkspace([lower, upper], 'E:\\work', windows), upper);
+  assert.equal(registeredWorkspace([lower], 'E:\\work2', windows), undefined);
+  assert.equal(registeredWorkspace([{ id: 'a', root: '/work' }], '/Work', { real: (root) => root, key: (root) => root }), undefined);
 });

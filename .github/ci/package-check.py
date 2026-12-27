@@ -27,7 +27,7 @@ def main():
         require(name not in expected and not name.lower().startswith(".github/"), "Invalid product manifest path")
         expected[name] = sha
     expected["MANIFEST.sha256"] = digest(manifest)
-    prefix = f"codex-on-crack-{version}"
+    prefix = f"ATLAS-{version}"
     archives = {suffix: Path("dist") / f"{prefix}.{suffix}" for suffix in ("zip", "tar.gz")}
     with zipfile.ZipFile(archives["zip"]) as archive:
         members = archive.infolist()

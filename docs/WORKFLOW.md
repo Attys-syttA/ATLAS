@@ -52,6 +52,13 @@ protocol, workspace scope, usage accounting, and limits.
 
 ## Independent review of a candidate
 
+When using both companions under Codex, follow the
+[companion roles](../plugins/codex-on-crack/skills/crack/references/protected-review.md#companion-roles).
+Opus can inspect the frozen candidate and run approved checks. Antigravity
+can critique supplied material and suggest additional tests even when its
+protected file access is unavailable. Record that advice separately and
+leave any required protected review open until verified.
+
 For substantial work, freeze the exact candidate and provide relevant source,
 acceptance criteria, and existing evidence to an authorized reviewer. Claude
 Code and Antigravity have protected review profiles for this workflow. The

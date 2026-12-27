@@ -51,23 +51,19 @@ async function call(method, url, body) {
 
 const imageUrls = new Map();
 const t = (en, hu) => document.documentElement.lang === 'hu' ? hu : en;
-const systemLight = matchMedia('(prefers-color-scheme: light)');
-const favicon = document.getElementById('panel-favicon');
-function refreshFavicon(theme) {
-  const light = theme === 'light' || (theme !== 'dark' && systemLight.matches);
-  favicon.href = light ? '/assets/icon_hexagon_minimal_coc_plus_light.png' : '/assets/icon_hexagon_minimal_coc_plus.png';
-}
-systemLight.addEventListener('change', () => refreshFavicon(document.documentElement.dataset.panelTheme));
+if (location.pathname === '/control') document.documentElement.dataset.atlas = '';
 const transport = {
   kind: 'http',
-  locale: /^hu(?:-|$)/i.test(navigator.language ?? '') ? 'hu' : 'en',
+  locale: ['en', 'hu'].includes(fragment.get('lang')) ? fragment.get('lang') : /^hu(?:-|$)/i.test(navigator.language ?? '') ? 'hu' : 'en',
   version: document.querySelector('meta[name="coc-panel-version"]')?.content,
   pollMs: 2500,
-  banner: '/assets/banner_coc_plus.png',
+  banner: '/assets/icon.svg',
+  dashboard: location.pathname === '/control' ? () => {
+    location.assign('/?lang=' + document.documentElement.lang + '#' + new URLSearchParams({ token }));
+  } : null,
   local: createLocalSessionFlows((operation, body) => call('POST', operation === 'edit' ? '/api/display/edit' : '/api/sessions/' + operation, body), t),
   state: () => call('GET', '/api/state'),
   savePreference: (set) => call('POST', '/api/display/preferences', set),
-  refreshFavicon,
   async artifact(reviewId, side, hash) {
     const key = `${reviewId}|${side}|${hash}`;
     if (imageUrls.has(key)) return imageUrls.get(key);

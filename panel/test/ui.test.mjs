@@ -85,7 +85,7 @@ async function mounted(t) {
 test('overview renders the phase and agent hierarchy with the demo label', { skip }, async (t) => {
   const { window } = await mounted(t);
   const text = window.document.body.textContent;
-  assert.match(text, /Codex on Crack/);
+  assert.match(text, /ATLAS/);
   assert.match(text, /Demo data\./);
   assert.match(text, /Design/);
   assert.match(text, /Implementation lead/);
@@ -110,7 +110,7 @@ test('changing browser language and theme keeps activity and unsent review feedb
   assert.ok(originalEvents.length);
   toggle('hu');
   assert.equal(doc.documentElement.lang, 'hu');
-  assert.equal(doc.title, 'CoC+ · Munkamenetek');
+  assert.equal(doc.title, 'ATLAS · Munkamenetek');
   assert.equal(tools().getAttribute('aria-pressed'), 'true');
   assert.deepEqual(events(), originalEvents);
   assert.equal(activeRun(), originalRun);
@@ -321,7 +321,7 @@ test('the bundled MCP App document executes and renders before the host connects
   t.after(() => window.close());
   await until(() => /Connecting/.test(window.document.getElementById('app').textContent), 'the bundled app renders');
   assert.deepEqual(errors, []);
-  assert.equal(window.document.querySelector('h1 img').alt, 'Codex on Crack Plus');
+  assert.equal(window.document.querySelector('h1 img').alt, 'ATLAS');
   assert.match(window.document.getElementById('app').textContent, /Connecting/);
 });
 
@@ -441,4 +441,92 @@ test('workspace navigation scopes review badges, usage, routes and survives refr
   assert.equal(doc.querySelector('[data-key="project-other"]').getAttribute('aria-pressed'),'true');
   doc.querySelector('[data-key="project-sample-project"]').click();
   assert.equal(doc.querySelectorAll('.routes tbody tr').length,s.routes.length);
+});
+
+
+test('locale switches controller notices, full activity dates, completed counts and review history without changing source text', { skip }, async (t) => {
+  const { window, controller, panel } = await mounted(t);
+  const doc = window.document;
+  const snapshot = await controller.snapshot();
+  snapshot.runs[0].timing.elapsedBasis = 'wall clock so far';
+  snapshot.runs[0].usage.note = 'Running session counter; whole-session captured usage. Input excludes cache reads. Missing optional counters are unreported.';
+  snapshot.runs[0].label = 'User title · változatlan';
+  snapshot.runs[0].activity = [{ at: '2024-02-13T14:35:00Z', type: 'activity.reported', text: 'User event · unchanged' }];
+  snapshot.runs[1].state = 'completed';
+  snapshot.reviews[0].gateEnforcement = 'controller-enforced: a registered launch or resume waits for this approval';
+  snapshot.reviews[0].decisions = [{ decision: 'feedback', revision: 1, channel: 'demo-ui', at: '2024-02-13T14:35:00Z', feedback: 'User feedback · unchanged', current: true }];
+  const before = JSON.stringify(snapshot);
+  controller.snapshot = async () => snapshot;
+  panel.show(snapshot, { preferences: { showCompletedRuns: false } });
+  panel.navigate({ view: 'overview', runId: snapshot.runs[0].id });
+  const toggle = (language) => doc.querySelector(`[data-key="language-${language}"]`).click();
+  const expectedDate = (locale) => new Intl.DateTimeFormat(locale, { dateStyle: 'short' }).format(new Date('2024-02-13T14:35:00Z'));
+  assert.match(textOf(window), /Show 1 completed/);
+  assert.equal(doc.querySelector('.dated-activity time').firstChild.textContent, expectedDate('en-US'));
+  toggle('hu');
+  assert.match(textOf(window), /1 befejezett megjelenítése/);
+  assert.match(textOf(window), /Eddig eltelt teljes idő/);
+  assert.match(textOf(window), /Folyamatos munkamenetszámláló/);
+  assert.doesNotMatch(textOf(window), /wall clock so far|Running session counter|Subscription runs report|Demo: no real process|Demo: resuming/);
+  assert.equal(doc.querySelector('.dated-activity time').firstChild.textContent, expectedDate('hu-HU'));
+  assert.match(textOf(window), /User title · változatlan/);
+  assert.match(textOf(window), /User event · unchanged/);
+  doc.querySelector('[data-key="tab-review"]').click();
+  assert.match(textOf(window), /A vezérlő ellenőrzi/);
+  assert.match(doc.querySelector('.history .who').textContent, /Bemutató döntés/);
+  assert.ok(doc.querySelector('.history .who').textContent.includes(new Date('2024-02-13T14:35:00Z').toLocaleDateString('hu-HU')));
+  assert.doesNotMatch(textOf(window), /controller-enforced:|Demo decision/);
+  toggle('en');
+  assert.match(textOf(window), /controller-enforced: a registered launch/);
+  assert.match(doc.querySelector('.history .who').textContent, /Demo decision/);
+  assert.ok(doc.querySelector('.history .who').textContent.includes(new Date('2024-02-13T14:35:00Z').toLocaleDateString('en-US')));
+  assert.doesNotMatch(textOf(window), /A vezérlő ellenőrzi|Bemutató döntés/);
+  doc.querySelector('[data-key="tab-usage"]').click();
+  assert.match(textOf(window), /The host model is chosen in Codex/);
+  toggle('hu');
+  assert.match(textOf(window), /A gazdamodellt a Codexben választod ki/);
+  assert.doesNotMatch(textOf(window), /The host model is chosen|Demo: no CLI|Dispatch is performed|No verified review receipt|Configured in the panel only/);
+  toggle('en');
+  assert.doesNotMatch(textOf(window), /A gazdamodellt|Nincs betöltött, ellenőrzött bizonylat/);
+  assert.equal(JSON.stringify(snapshot), before, 'rendering does not modify user data or controller records');
+});
+
+test('local session candidate file dates follow the active language', { skip }, async (t) => {
+  const window = await dom(t);
+  const savedOption = globalThis.Option;
+  globalThis.Option = window.Option;
+  t.after(() => { if (savedOption === undefined) delete globalThis.Option; else globalThis.Option = savedOption; });
+  const { createLocalSessionFlows } = await import('../src/ui/local-sessions.mjs');
+  const updatedAt = '2024-02-13T14:35:00Z';
+  const result = { projects: [], results: [{ handle: 'h', id: 'id', label: 'User session', project: 'User project', state: 'recent', role: 'host', updatedAt }], matchCount: 1, page: 1, hasMore: false };
+  for (const language of ['en', 'hu']) {
+    const flows = createLocalSessionFlows(async () => result, (en, hu) => language === 'hu' ? hu : en);
+    flows.connect(null, () => {});
+    [...window.document.querySelectorAll('button')].find((node) => /Search available sessions|Elérhető munkamenetek keresése/.test(node.textContent)).click();
+    await until(() => window.document.querySelector('.local-candidate'), 'candidate list renders');
+    const locale = language === 'hu' ? 'hu-HU' : 'en-US';
+    assert.ok(window.document.querySelector('.local-candidate').textContent.includes(new Date(updatedAt).toLocaleString(locale)));
+    window.document.querySelector('dialog').close();
+  }
+});
+
+
+test('the exact controller active-run usage notice switches to Hungarian and back', { skip }, async (t) => {
+  const { window, controller, panel } = await mounted(t);
+  const snapshot = await controller.snapshot();
+  const notice = 'Running session counter while the run is still active.';
+  const active = snapshot.runs.find((run) => run.usage.note === notice);
+  assert.ok(active, 'the real controller emits this exact notice for the active demo run');
+  const original = JSON.stringify(snapshot);
+  controller.snapshot = async () => snapshot;
+  panel.show(snapshot);
+  panel.navigate({ view: 'overview', runId: active.id });
+  assert.ok(textOf(window).includes(notice));
+  window.document.querySelector('[data-key="language-hu"]').click();
+  assert.match(textOf(window), /Folyamatos munkamenetszámláló, amíg a futás aktív\./);
+  assert.ok(!textOf(window).includes(notice));
+  window.document.querySelector('[data-key="language-en"]').click();
+  assert.ok(textOf(window).includes(notice));
+  assert.doesNotMatch(textOf(window), /Folyamatos munkamenetszámláló, amíg a futás aktív/);
+  assert.equal(JSON.stringify(snapshot), original, 'rendering does not modify recorded usage');
 });

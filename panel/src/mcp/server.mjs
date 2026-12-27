@@ -180,7 +180,7 @@ export function createPanelServer({ configPath, leadCli, loadConfig = loadPanelC
   };
 
   const server = new McpServer(
-    { name: SERVER_NAME, title: 'Codex on Crack', version: SERVER_VERSION },
+    { name: SERVER_NAME, title: 'ATLAS', version: SERVER_VERSION },
     {
       instructions: 'Read-only status for registered codex-on-crack runs, plus a UI panel. Visual approval and requests for changes are recorded through the panel view, never by assistant tools. You may submit new screenshot evidence for a registered review with crack_panel_submit_evidence; doing so makes any earlier approval stale.',
     },
@@ -211,7 +211,7 @@ export function createPanelServer({ configPath, leadCli, loadConfig = loadPanelC
   // ---------------------------------------------------------------- entrypoints
 
   registerAppTool(server, 'crack_panel', {
-    title: 'Codex on Crack',
+    title: 'ATLAS',
     description: 'Open the build panel: phases, agents, activity, recorded usage, routes, and visual reviews for registered runs. Read-only; optionally selects one registered run or review. Set demo to true only when the user asks to explore an example.',
     inputSchema: { runId: idArg('run'), reviewId: idArg('review'), demo: z.boolean().optional().describe('Open explicitly labelled example data instead of real registered work. Starts no models.') },
     annotations: readOnly,
@@ -225,7 +225,7 @@ export function createPanelServer({ configPath, leadCli, loadConfig = loadPanelC
   }));
 
   registerAppTool(server, 'crack_panel_review', {
-    title: 'Codex on Crack',
+    title: 'ATLAS',
     description: 'Open the visual review beside this conversation: reference versus actual evidence, checks, and the user’s decision. Read-only for the assistant; optionally selects one registered review.',
     inputSchema: { reviewId: idArg('review') },
     annotations: readOnly,
@@ -393,7 +393,7 @@ export function createPanelServer({ configPath, leadCli, loadConfig = loadPanelC
     const items = [];
     for (const review of state.reviews) {
       const label = cleanLabel(review.title);
-      if (matches(review.id, label)) items.push({ type: 'resource', resourceUri: mentionUri('review', review.id), title: label || review.id, subtitle: 'Codex on Crack' });
+      if (matches(review.id, label)) items.push({ type: 'resource', resourceUri: mentionUri('review', review.id), title: label || review.id, subtitle: 'ATLAS' });
     }
     for (const run of state.runs) {
       const label = cleanLabel(run.label);

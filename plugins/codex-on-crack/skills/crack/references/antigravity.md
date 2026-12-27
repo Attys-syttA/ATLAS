@@ -45,17 +45,23 @@ directory. It uses the official CLI's existing sign-in, which can use the
 Windows credential store. It configures strict permissions and explicit
 denials for built-in file, command and URL operations, and requests no ACP
 file or terminal capabilities. Only the validated evidence server is attached.
-The host can grant an exact evidence-tool permission once and cancels other
-permission requests. An unauthorized success or missing server receipt fails
+The host can grant an exact evidence-tool permission once and rejects other
+permission requests, or cancels them when the CLI offers no rejection. An unauthorized success or missing server receipt fails
 the review. A short startup turn verifies the generated `SessionStart` hook
 before the review prompt is sent or the evidence server will serve tool calls.
 A `PreToolUse` hook denies operations outside the four named evidence tools
-before execution. The adapter checks both the hook and server receipts. The
+before execution. The hook and the host accept two forms of the same four
+calls: the tool's own name, used up to `agy 1.5.25`, and the `call_mcp_tool`
+wrapper with `ServerName`, `ToolName` and `Arguments` used by later versions.
+The adapter checks both the hook and server receipts. The
 hook uses Node.js available on the CLI process's PATH. Permissions and
 receipts are checked independently of the mode label shown by Antigravity.
 
 The Windows `agy 1.5.25` synthetic check verified the four evidence operations
-and prevention of the built-in read, write and command controls. The hook
+and prevention of the built-in read, write and command controls. A Windows
+`agy 1.6.1` synthetic check on 2026-12-24 verified one guarded `read_file`
+operation through the wrapper and refusal of a built-in read outside the
+bundle. It did not repeat the write, command and `run_check` controls. The hook
 enforces CLI tool policy. It is not OS filesystem isolation. Google documents
 that a hook command that fails to run can be ignored by the CLI. The adapter
 requires the startup receipt and rejects uncorroborated operations. Reviewers

@@ -45,7 +45,7 @@ for (const [label, entry] of [['source', path.join(DEV_ROOT, 'src/cli.mjs')], ['
     const info = client.getServerVersion();
     assert.equal(info.name, 'codex-on-crack-panel');
     assert.equal(info.icons, undefined, 'text-only entrypoints do not advertise a brand icon');
-    assert.equal(info.title,'Codex on Crack');
+    assert.equal(info.title,'ATLAS');
 
     const { tools } = await client.listTools();
     const byName = new Map(tools.map((tool) => [tool.name, tool]));
@@ -54,8 +54,8 @@ for (const [label, entry] of [['source', path.join(DEV_ROOT, 'src/cli.mjs')], ['
     assert.deepEqual(OpenAIUiToolMetadataSchema.parse(global._meta['openai/ui']).entrypoints, [{ type: 'global' }, { type: 'thread' }]);
     assert.equal(thread._meta['openai/ui'],undefined,'review selection reuses the canonical panel instead of advertising a second tab');
     assert.equal(global._meta.ui.resourceUri, URI);
-    assert.equal(global.title,'Codex on Crack');
-    assert.equal(thread.title,'Codex on Crack');
+    assert.equal(global.title,'ATLAS');
+    assert.equal(thread.title,'ATLAS');
     // Optional registered ids and an explicit demo boolean: no paths or commands.
     assert.deepEqual(Object.keys(global.inputSchema.properties).sort(), ['demo', 'reviewId', 'runId']);
     assert.deepEqual(Object.keys(thread.inputSchema.properties), ['reviewId']);
@@ -209,7 +209,7 @@ for (const [label, entry] of [['source', path.join(DEV_ROOT, 'src/cli.mjs')], ['
 
     // Mentions: bounded search over registered items, resolved to bounded, path-free facts.
     const found = OpenAIMentionSearchResultSchema.parse((await client.callTool({ name: 'search_mentions', arguments: { query: 'dash' } })).structuredContent);
-    assert.deepEqual(found.items, [{ type: 'resource', resourceUri: 'crack-panel://review/design', title: 'Dashboard layout', subtitle: 'Codex on Crack' }]);
+    assert.deepEqual(found.items, [{ type: 'resource', resourceUri: 'crack-panel://review/design', title: 'Dashboard layout', subtitle: 'ATLAS' }]);
     assert.deepEqual((await client.callTool({ name: 'search_mentions', arguments: { query: 'zzz' } })).structuredContent.items, []);
     assert.ok((await client.callTool({ name: 'search_mentions', arguments: { query: '' } })).structuredContent.items.length <= 8);
     assert.deepEqual((await client.callTool({ name: 'search_mentions', arguments: { query: 'd'.repeat(10_000) } })).structuredContent.items, []);

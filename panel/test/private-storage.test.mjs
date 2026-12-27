@@ -36,13 +36,16 @@ $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 $sid = [Security.Principal.SecurityIdentifier]
 $acl = [IO.File]::GetAccessControl($env:CRACK_FIXTURE_ACL_PATH)
 $rules = @($acl.GetAccessRules($true, $true, $sid))
+# A headless Windows Sandbox can run as SYSTEM. Compare the exact set
+# of principals even when the owner of the process is SYSTEM itself.
+$expected = @($identity.User.Value, 'S-1-5-18') | Sort-Object -Unique
+$actual = $rules | ForEach-Object { $_.IdentityReference.Value } | Sort-Object -Unique
 @{
   ownerIsUser = $acl.GetOwner($sid).Value -eq $identity.User.Value
   expectedGrants = @($rules | Where-Object {
     $_.AccessControlType -ne 'Allow' -or -not $_.IsInherited -or
-    $_.FileSystemRights -ne 'FullControl' -or
-    $_.IdentityReference.Value -notin @($identity.User.Value, 'S-1-5-18')
-  }).Count -eq 0 -and @($rules | ForEach-Object { $_.IdentityReference.Value } | Sort-Object -Unique).Count -eq 2
+    $_.FileSystemRights -ne 'FullControl'
+  }).Count -eq 0 -and ($actual -join ',') -eq ($expected -join ',')
 } | ConvertTo-Json -Compress
 `;
     const result = spawnSync(path.join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'), [

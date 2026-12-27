@@ -1,6 +1,6 @@
 {
   "name": "codex-on-crack-panel",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "private": true,
   "type": "module",
   "description": "Opt-in build panel for codex-on-crack: local controller, localhost fallback, and an MCP Apps UI.",
@@ -16,13 +16,13 @@
   },
   "dependencies": {
     "@modelcontextprotocol/ext-apps": "1.7.5",
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@openai/mcp-extensions": "0.2.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
-    "jsdom": "31.0.1"
+    "jsdom": "31.3.0"
   },
   "overrides": {
     "@openai/mcp-extensions": {

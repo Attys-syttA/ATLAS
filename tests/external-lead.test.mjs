@@ -17,7 +17,7 @@ import {
   buildLeadArgs, buildLeadEnv, cancelRun, canonicalInside, canonicalPathSync, leadDoctor, runExternalLead, validateLeadConfig,
 } from '../plugins/codex-on-crack/skills/crack/scripts/lib/external-lead.mjs';
 import {
-  hostActionEnvelope, isInsideRoot, normalizePath, toPublicEvent, usageDelta, usageProvenance,
+  hostActionEnvelope, isInsideRoot, normalizePath, toPublicEvent, usageDelta, usageProvenance, invocationUsage, TOKEN_FIELDS,
   validateLeadRequest, validateLeadResult, validateWorkerResult,
 } from '../plugins/codex-on-crack/skills/crack/scripts/lib/lead-protocol.mjs';
 
@@ -60,10 +60,29 @@ process.stdin.on('end', () => {
   } });
   const scenarioModel = env.FAKE_OBSERVED_MODEL || (scenario === 'wrong-model' ? 'claude-sonnet-4-5' : scenario === 'not-logged-in' ? '<synthetic>' : model);
   const toolsArg = args[args.indexOf('--tools') + 1];
-  const tools = [...(toolsArg ? toolsArg.split(',') : ['Read', 'Write', 'Edit', 'Glob', 'Grep']), ...list(env.FAKE_EXPOSE)];
+  const tools = scenario === 'continuity' ? list(args[args.indexOf('--allowedTools') + 1]) : [...(toolsArg ? toolsArg.split(',') : ['Read', 'Write', 'Edit', 'Glob', 'Grep']), ...list(env.FAKE_EXPOSE)];
   const apiKeySource = scenario === 'api-key' ? 'ANTHROPIC_API_KEY' : 'none';
   const cwd = scenario === 'cwd-mismatch' ? '/' : process.cwd();
-  out({ type: 'system', subtype: 'init', cwd, session_id: 'sess-1', model: scenarioModel, tools, permissionMode: 'default', apiKeySource, claude_code_version: '9.9.9', uuid: 'u-init' });
+  out({ type: 'system', subtype: 'init', cwd, session_id: 'sess-1', model: scenarioModel, tools, permissionMode: 'default', apiKeySource, claude_code_version: scenario === 'continuity' ? '2.1.302' : '9.9.9', uuid: 'u-init' });
+  if (scenario === 'continuity') {
+    const fs = process.getBuiltinModule('node:fs');
+    if (env.FAKE_GATE) {
+      fs.writeFileSync(env.FAKE_GATE + '.' + env.FAKE_BRANCH, 'ready');
+      const until = Date.now() + 15000;
+      while (!fs.existsSync(env.FAKE_GATE)) {
+        if (Date.now() > until) process.exit(44);
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,20);
+      }
+    }
+    if (env.FAKE_CRASH) process.exit(31);
+    out({ type:'assistant', message:{ id:'step', model, content:[] } });
+    out({ type:'result', subtype:'success', session_id:'sess-1', stop_reason:'end_turn',
+      queued_turn_count:0, result_index:0, subagent_stats:{ spawned:0 },
+      usage:{ input_tokens:7, cache_read_input_tokens:2, cache_creation_input_tokens:1, output_tokens:4 },
+      modelUsage:{ [model]:{ inputTokens:7*mult, cacheReadInputTokens:2*mult,
+        cacheCreationInputTokens:mult, outputTokens:4*mult } }, result:'done' });
+    return;
+  }
   if (scenario === 'hang') {
     if (env.FAKE_DESCENDANT_LOG) {
       const child = process.getBuiltinModule('node:child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], {stdio:'ignore'});
@@ -953,6 +972,10 @@ test('resume reuses the stored profile and reports a cumulative/delta pair', asy
   assert.equal(resumed.status, 0, resumed.stdout);
 
   const delta = JSON.parse(await fsp.readFile(path.join(secondOut, 'resume-delta.json'), 'utf8'));
+  const persisted = JSON.parse(await fsp.readFile(path.join(secondOut, 'summary.json'), 'utf8'));
+  assert.equal(persisted.invocationUsage.status, 'incomparable');
+  assert.equal(persisted.invocationUsage.fields.inputTokens.value, 9);
+  assert.deepEqual(delta.invocationUsage, persisted.invocationUsage);
   assert.equal(delta.counterKind, 'delta-this-invocation');
   assert.equal(delta.profile.mode, 'external-lead');
   assert.deepEqual(delta.profile.mcpAllowedTools, ['mcp__browser']);
@@ -972,6 +995,7 @@ test('resume reuses the stored profile and reports a cumulative/delta pair', asy
 
   const events = readEvents(secondOut);
   const session = events.find((e) => e.type === 'usage.recorded' && e.data.usageScope === 'session');
+  assert.deepEqual(session.data.invocationUsage, persisted.invocationUsage);
   assert.equal(session.data.resumed, true);
   assert.equal(session.data.includesPriorTurns, true);
   assert.equal(session.data.cumulative, true);
@@ -1433,3 +1457,381 @@ async function waitForJson(file, timeoutMs) {
   }, timeoutMs);
   return value;
 }
+
+// Independent synthetic counters, unrelated to the provisional message usage.
+function invocationFixture({ result = {}, finish = {}, records = [], copies = [], omit = false } = {}) {
+  const events = [];
+  const stream = new LeadStreamSummarizer({
+    requestedModel: SONNET, workspace: os.tmpdir(), invocationId: 'current', toolProfile: 'review',
+    onEvent: (event) => events.push(event),
+  });
+  const push = (value) => stream.pushLine(JSON.stringify(value));
+  push({ type: 'system', subtype: 'init', session_id: 'sample', claude_code_version: '2.1.302',
+    model: SONNET, tools: [], cwd: os.tmpdir(), apiKeySource: 'none' });
+  push({ type: 'assistant', message: { id: 'step', model: SONNET, content: [], usage: { output_tokens: 88 } } });
+  for (const record of records) push(record);
+  const terminal = { type: 'result', uuid: 'end', subtype: 'success', session_id: 'sample',
+    stop_reason: 'end_turn', result_index: 0, queued_turn_count: 0, subagent_stats: { spawned: 0 },
+    usage: { input_tokens: 7, cache_read_input_tokens: 2, cache_creation_input_tokens: 1, output_tokens: 4 },
+    modelUsage: { [SONNET]: { inputTokens: 7, cacheReadInputTokens: 2, cacheCreationInputTokens: 1, outputTokens: 4 } },
+    ...result };
+  if (!omit) push(terminal);
+  for (const changes of copies) push({ ...terminal, ...changes });
+  const summary = stream.finish({ exitCode: 0, startedAt: '2026-01-02T00:00:00Z', ...finish });
+  return { events, summary, check: summary.invocationUsage };
+}
+
+test('invocation usage separates provisional, initial and resumed totals', () => {
+  const { events, check, summary } = invocationFixture({ copies: [{}] });
+  assert.equal(check.status, 'verified');
+  assert.equal(check.comparison, 'initial');
+  assert.equal(check.fields.outputTokens.value, 4);
+  const usage = events.filter((e) => e.type === 'usage.recorded');
+  assert.deepEqual(usage.map((e) => e.data.invocationUsage.status), ['provisional', 'verified']);
+  assert.deepEqual(usage[1].data.invocationUsage, check);
+  assert.equal(events.at(-1).type, 'agent.returned');
+  const resumeBaseline = { ...summary, directPredecessor: true, invocationId: 'previous', profileInvocationId: 'previous',
+    startedAt: '2026-01-01T00:00:00Z', endedAt: '2026-01-01T01:00:00Z' };
+  const finish = { resumedFrom: 'sample', resumeBaseline };
+  const result = { modelUsage: { [SONNET]: { inputTokens: 14, cacheReadInputTokens: 4, cacheCreationInputTokens: 2, outputTokens: 8 } } };
+  const resumed = invocationFixture({ finish, result });
+  const uncertain = invocationFixture({ result, finish: { ...finish,
+    resumeBaseline: { ...resumeBaseline, directPredecessor: undefined } } });
+  assert.equal(uncertain.check.reason, 'unconfirmed_predecessor');
+  assert.equal(uncertain.check.fields.outputTokens.value, 4);
+  assert.equal(uncertain.check.fields.outputTokens.numericEqual, true);
+  assert.equal(uncertain.check.status, 'incomparable');
+  const mismatch = invocationFixture({ finish, result: { ...result, usage: { input_tokens: 8, output_tokens: 3 } } });
+  assert.equal(mismatch.check.status, 'incomparable');
+  assert.equal(mismatch.summary.ok, true);
+  assert.equal(resumed.check.reason, 'unconfirmed_predecessor');
+  assert.equal(resumed.check.comparison, 'delta');
+  assert.deepEqual(resumed.events.find(e => e.status === 'final').data.delta.models,
+    usageDelta(resumeBaseline, resumed.summary).models);
+  for (const bad of [{ directPredecessor: undefined }, { sessionId: 'other' }, { ok: false }, { profileInvocationId: 'wrong' },
+    { endedAt: '2026-01-03T00:00:00Z' }, { requestedModel: EXTERNAL_LEAD_MODEL },
+    { modelUsage: { ...summary.modelUsage, old: {} } }, { invocationUsage: undefined }]) {
+    assert.notEqual(invocationFixture({ result, finish: { ...finish, resumeBaseline: { ...resumeBaseline, ...bad } } }).check.status, 'verified');
+  }
+  assert.equal(invocationFixture({ finish: { resumedFrom: 'sample' } }).check.status, 'unknown');
+  result.modelUsage[SONNET].inputTokens = 1;
+  assert.equal(invocationFixture({ finish, result }).check.status, 'incomparable');
+});
+
+test('invocation usage rejects false precision and preserves mismatches without failing work', () => {
+  const usage = { input_tokens: 6, cache_read_input_tokens: 3, output_tokens: 4, iterations: [{ output_tokens: 91 }], extra: 'omit-me' };
+  const { check, summary } = invocationFixture({ result: { usage } });
+  assert.equal(summary.ok, true);
+  assert.equal(check.status, 'mismatch');
+  assert.equal(check.fields.outputTokens.status, 'match');
+  assert.equal(check.fields.cacheCreationInputTokens.reason, 'missing');
+  assert.doesNotMatch(JSON.stringify(check), /omit-me|iterations|91/);
+  for (const value of [null, '4', -1, 0.1, Number.MAX_SAFE_INTEGER + 1]) {
+    const partial = invocationFixture({ result: { usage: { output_tokens: 4, input_tokens: value } } }).check;
+    assert.equal(partial.status, 'partial');
+    assert.equal(partial.fields.inputTokens.value, undefined);
+  }
+  assert.equal(invocationFixture({ result: { usage: undefined } }).check.status, 'unknown');
+  assert.equal(invocationFixture({ omit: true }).check.status, 'unknown');
+});
+
+test('invocation usage cannot certify failed, ambiguous or different scopes', () => {
+  for (const finish of [{ exitCode: 1 }, { timedOut: true }, { stopReason: 'cancelled' }, { extraErrors: ['protocol'] }]) {
+    assert.equal(invocationFixture({ finish }).check.status, 'incomparable');
+  }
+  for (const result of [{ subagent_stats: { spawned: 1 } }, { queued_turn_count: 1 }, { session_id: 'other' },
+    { modelUsage: { other: { inputTokens: 1, outputTokens: 1 } } }]) {
+    assert.equal(invocationFixture({ result }).check.status, 'incomparable');
+  }
+  assert.equal(invocationFixture({ records: [{ type: 'system', subtype: 'compact_boundary' }] }).check.status, 'incomparable');
+  const conflict = invocationFixture({ copies: [{ usage: { input_tokens: 200 } }] }).check;
+  assert.equal(conflict.status, 'incomparable');
+  assert.equal(conflict.fields.inputTokens.value, undefined);
+});
+
+
+test('invocation usage handles safe zeros, incomplete cache and unsafe sums', () => {
+  function pair(n) {
+    return { usage: { input_tokens: n, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, output_tokens: 0 },
+      modelUsage: { [SONNET]: { inputTokens: n, cacheReadInputTokens: 0, cacheCreationInputTokens: 0, outputTokens: 0 } } };
+  }
+  for (const n of [0, Number.MAX_SAFE_INTEGER]) {
+    const { check } = invocationFixture({ result: pair(n) });
+    assert.equal(check.status, 'verified');
+    assert.equal(check.fields.inputTokens.value, n);
+  }
+  const result = pair(Number.MAX_SAFE_INTEGER);
+  result.modelUsage[SONNET].outputTokens = result.usage.output_tokens = 1;
+  assert.equal(invocationFixture({ result }).check.status, 'incomparable');
+  const incomplete = pair(0);
+  delete incomplete.modelUsage[SONNET].cacheReadInputTokens;
+  assert.equal(invocationFixture({ result: incomplete }).check.status, 'partial');
+  assert.equal(invocationFixture({ result: { usage: { input_tokens: 6, cache_read_input_tokens: 3,
+    cache_creation_input_tokens: 1, output_tokens: 4 } } }).check.status, 'mismatch');
+  assert.equal(invocationFixture({ copies: [{ uuid: 'other' }] }).check.status, 'incomparable');
+  assert.equal(invocationFixture({ records: [{ type: 'assistant', parent_tool_use_id: 'p',
+    message: { id: 'child', model: SONNET, content: [] } }] }).check.status, 'incomparable');
+});
+
+test('invocation usage never substitutes snapshots or iterations for missing final fields', async () => {
+  const { invocationUsage } = await import('../plugins/codex-on-crack/skills/crack/scripts/lib/lead-protocol.mjs');
+  for (const value of [NaN, Infinity, -Infinity]) {
+    const check = invocationUsage({ result: { usage: { input_tokens: value } }, ok: false });
+    assert.deepEqual(check.fields.inputTokens, { status: 'unknown', reason: 'non_finite' });
+  }
+  const { check } = invocationFixture({ result: { usage: { iterations: [{ output_tokens: 45 }] } } });
+  assert.equal(check.status, 'unknown');
+  assert.equal(check.fields.outputTokens.reason, 'missing');
+  const invalid = usageDelta({ modelUsage: { m: { inputTokens: '2' } } }, { modelUsage: { m: { inputTokens: 8 } } });
+  assert.equal(invalid.models.m.inputTokens, null);
+});
+
+test('invocation usage deduplicates message fragments and refuses broken order', () => {
+  const assistant = { type: 'assistant', message: { id: 'tool-step', model: SONNET,
+    content: [], usage: { output_tokens: 3 } } };
+  const duplicate = invocationFixture({ records: [assistant, assistant] });
+  assert.equal(duplicate.summary.provisionalMessageUsage.messages, 2);
+  assert.equal(duplicate.check.status, 'verified');
+  const late = invocationFixture({ copies: [{ type: 'assistant', uuid: 'late', message: assistant.message }] });
+  assert.equal(late.check.reason, 'order');
+  const broken = invocationFixture({ records: [{ type: 'system', subtype: 'retry' }] });
+  assert.equal(broken.check.status, 'incomparable');
+});
+
+function pairingCases() {
+  const call = (id, input = {}) => ({ type: 'tool_use', id, name: 'Read', input });
+  const reply = (tool_use_id, is_error = false) => ({ type: 'tool_result', tool_use_id, is_error });
+  const start = (...content) => ({ type: 'assistant', message: { id: 'part', model: SONNET, content } });
+  const finish = (...content) => ({ type: 'user', message: { content } });
+  const a = start(call('A')), ab = start(call('A'), call('B'));
+  const x = finish(reply('A')), y = finish(reply('B'));
+  const replay = { ...x, uuid: 'same' };
+  const rows = [
+    ['R01', [ab, x, y], null],
+    ['R02', [ab, x, x], 'duplicate_tool_result'],
+    ['R03', [a, y], 'unexpected_tool_result'],
+    ['R04', [ab, x], 'pending_tool'],
+    ['R05', [x, a], 'unexpected_tool_result'],
+    ['R06', [ab, y, x], null],
+    ['R07', [], null],
+    ['R08', [a, replay, replay], null],
+    ['R09', [a, y, x], 'unexpected_tool_result'],
+    ['R11', [ab, x, x, y], 'duplicate_tool_result'],
+    ['R12', [a, replay, { ...y, uuid: 'same' }], 'conflicting_tool_record'],
+    // The same message can be delivered in fragments with overlapping blocks.
+    ['fragment', [a, ab, finish(reply('B'), reply('A'))], null],
+    ['changed input', [a, start(call('A', { path: 'changed' })), x], 'conflicting_tool_use'],
+    ['new message', [a, { ...a, message: { ...a.message, id: 'next' } }, x], 'conflicting_tool_use'],
+    ['reused after close', [a, x, start(call('A', { changed: true }))], 'conflicting_tool_use'],
+    ['same block twice', [start(call('A'), call('A')), x], 'conflicting_tool_use'],
+    ['two replies', [ab, finish(reply('A'), reply('B'))], null],
+    ['duplicate block', [ab, finish(reply('A'), reply('A'))], 'duplicate_tool_result'],
+    // A tool error closes the call, independently of the final successful run.
+    ['tool error', [a, finish(reply('A', true))], null],
+    ['changed result', [a, replay, { ...finish(reply('A', true)), uuid: 'same' }], 'conflicting_tool_record'],
+    // New deliveries cannot reopen a closed ID. Exact UUID replay is idempotent.
+    ['late reuse', [a, x, a], 'conflicting_tool_use'],
+    ['start replay', [{ ...a, uuid: 'first' }, x, { ...a, uuid: 'first' }], null],
+    ['blank message', [{ ...a, message: { ...a.message, id: '' } }, x], 'invalid_message_id'],
+    ['blank uuid', [{ ...a, uuid: ' ' }, x], 'invalid_record_id'],
+    // A non-tool UUID collision must not conceal a session boundary.
+    ['hidden boundary', [{ type: 'system', subtype: 'info', uuid: 'u1' },
+      { type: 'system', subtype: 'compact', uuid: 'u1' }, a, x], 'conflicting_record'],
+    ['masked unknown', [a, x, y], 'unexpected_tool_result'],
+  ];
+  for (const id of [undefined, '', ' ', 1, null, {}, ' A']) {
+    rows.push(['R10 start ' + String(id), [start(call(id))], 'invalid_tool_id'],
+      ['R10 reply ' + String(id), [finish(reply(id))], 'invalid_tool_id']);
+  }
+  return rows.map(([label, records, reason]) => [label,
+    records.map((record, i) => ({ uuid: 'event-' + i, ...record })), reason]);
+}
+
+
+test('invocation usage requires a distinct open call for each tool result', async (t) => {
+  const { bridgeRun } = await import('../plugins/codex-on-crack/skills/crack/viewer/bridge.mjs');
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'tool-pairs-'));
+  t.after(() => fsp.rm(dir, { recursive: true, force: true }));
+  for (const [label, records, reason] of pairingCases()) {
+    const { events, summary, check } = invocationFixture({ records });
+    assert.equal(summary.ok, true, label);
+    assert.equal(check.status, reason ? 'incomparable' : 'verified', label);
+    assert.equal(check.reason, reason, label);
+    assert.equal(check.scopeConfirmed, !reason, label);
+    assert.deepEqual(['inputTokens', 'cacheReadInputTokens', 'cacheCreationInputTokens', 'outputTokens']
+      .map(key => check.fields[key].value), [7, 2, 1, 4], label);
+    const finals = events.filter(e => e.type === 'usage.recorded' && e.status === 'final');
+    assert.deepEqual(finals.map(e => e.data.invocationUsage), [check], label);
+    const finished = events.filter(e => e.type === 'tool.finished');
+    const ids = finished.map(e => e.data.toolUseId);
+    assert.equal(new Set(ids).size, ids.length, label);
+    assert.equal(summary.toolFinished, ids.length, label);
+    assert.equal(summary.toolErrors, label === 'tool error' ? 1 : 0, label);
+    if (label === 'R06') assert.deepEqual(ids, ['B', 'A']);
+    if (label === 'R08' || label === 'R02') assert.deepEqual(ids, ['A']);
+    await fsp.writeFile(path.join(dir, 'summary.json'), JSON.stringify(summary));
+    await fsp.writeFile(path.join(dir, 'events.public.jsonl'), events
+      .filter(e => ['agent.created', 'agent.started', 'model.observed'].includes(e.type))
+      .map(e => JSON.stringify(e)).join('\n'));
+    // The stream alone lacks the on-disk summary's identity and end time.
+    const unbound = bridgeRun(dir, 0).usage.invocationUsage;
+    assert.equal(unbound.scopeConfirmed, false, label);
+    assert.equal(unbound.status, 'incomparable', label);
+    await fsp.writeFile(path.join(dir, 'summary.json'), JSON.stringify({
+      ...summary, invocationId: finals[0].invocationId, endedAt: finals[0].at,
+    }));
+    assert.deepEqual(bridgeRun(dir, 0).usage.invocationUsage, check, label);
+  }
+});
+
+// Independent controller processes, with the existing local shebang fixture.
+// The marker barrier is test coordination, never evidence of provider order.
+test('resume cannot certify a selected file, even across independent controllers', async t => {
+  const { prepareReview, REVIEW_TOOL_NAMES } = await import('../plugins/codex-on-crack/skills/crack/scripts/review-evidence.mjs');
+  const { bridgeRun } = await import('../plugins/codex-on-crack/skills/crack/viewer/bridge.mjs');
+  const fx = await fixture(t, { scenario:'continuity',
+    requestOverrides:{ lead:{ id:'lead-1', model:SONNET, route:'subscription' } } });
+  const dir = id => path.join(fx.root,id);
+  fs.writeFileSync(dir('spec.json'),JSON.stringify({ evidenceRoot:'.', files:['prompt.txt'] }));
+  const { mcpConfig } = prepareReview(dir('spec.json'),dir('bundle'));
+  const opts = { model:SONNET, toolProfile:'review', mcpConfig, mcpAllowedTools:REVIEW_TOOL_NAMES };
+  const read = (id,name='summary.json') => JSON.parse(fs.readFileSync(path.join(dir(id),name),'utf8'));
+  const invoke = (id, prior, mult, extra={}) => new Promise((resolve,reject) => {
+    const args = prior ? ['resume','--run',dir(prior)] : ['run','--request',fx.requestFile,
+      '--tool-profile','review','--mcp-config',mcpConfig,'--mcp-allowed-tools',REVIEW_TOOL_NAMES.join(',')];
+    const child = spawn(process.execPath,[...MOCK_NODE_ARGS,LEAD,...args,'--prompt',fx.prompt,
+      '--claude-bin',fx.claudeBin,'--out',dir(id)],{cwd:ROOT,env:{...fx.baseEnv,FAKE_MULT:String(mult),...extra}});
+    let text='';
+    child.stdout.on('data',chunk=>{text+=chunk;});
+    child.stderr.resume();
+    child.on('error',reject);
+    child.on('close',code=>resolve({code,text}));
+  });
+  const check = (id,reason,total) => {
+    const summary=read(id);
+    assert.equal(summary.ok,true,summary.errors.join('; '));
+    const final=readEvents(dir(id)).filter(e=>e.type==='usage.recorded' && e.status==='final');
+    assert.equal(final.length,1);
+    const value=summary.invocationUsage;
+    assert.deepEqual(final[0].data.invocationUsage,value);
+    assert.equal(value.status,reason ? 'incomparable':'verified');
+    assert.equal(value.reason,reason);
+    assert.equal(summary.modelUsage[SONNET].inputTokens,total*7);
+    const event=bridgeRun(dir(id),0).events.find(e=>e.data.call);
+    assert.equal(event.data.call.status,value.status);
+    assert.equal(event.data.call.values.inputTokens,7);
+    if(reason){
+      const delta=read(id,'resume-delta.json');
+      assert.deepEqual(delta.invocationUsage,value);
+      assert.deepEqual(delta.delta.models,final[0].data.delta.models);
+      assert.equal(final[0].data.deltaScope,null);
+      assert.doesNotMatch(bridgeRun(dir(id),0).usage.delta.note,/this invocation only/i);
+    }
+    return value;
+  };
+  const start=await invoke('A',null,1);
+  assert.equal(start.code,0,JSON.stringify(JSON.parse(start.text).errors));
+  check('A',null,1);
+  const a=read('A');
+  const copied={...a,profileInvocationId:a.invocationId,directPredecessor:true};
+  const programmatic=await run(fx,dir('copy'),{...opts,resume:'sess-1',resumeBaseline:copied,
+    baseEnv:{...fx.baseEnv,FAKE_MULT:'2'}});
+  assert.equal(programmatic.invocationUsage.reason,'unconfirmed_predecessor');
+  assert.equal(copied.directPredecessor,true);
+  fs.writeFileSync(path.join(dir('A'),'summary.json'),JSON.stringify(copied));
+  const resume=async (id,prior,n,reason='unconfirmed_predecessor')=>{
+    const result=await invoke(id,prior,n);
+    assert.equal(result.code,0,JSON.stringify(JSON.parse(result.text).errors));
+    return check(id,reason,n);
+  };
+  const b=await resume('B','A',2);
+  assert.ok(Object.values(b.fields).every(f=>f.numericEqual===true));
+  await resume('C','B',3,'prior_scope');
+  await resume('skipped','A',3);
+  assert.equal(read('skipped','resume-delta.json').delta.models[SONNET].inputTokens,14);
+  const gate=dir('gate');
+  const both=['left','right'].map(id=>invoke(id,'A',2,{FAKE_GATE:gate,FAKE_BRANCH:id}));
+  const until=Date.now()+15000;
+  while (!['left','right'].every(id=>fs.existsSync(gate+'.'+id)) && Date.now()<until)
+    await new Promise(resolve=>setTimeout(resolve,25));
+  const ready=['left','right'].every(id=>fs.existsSync(gate+'.'+id));
+  fs.writeFileSync(gate,'go');
+  const results=await Promise.all(both);
+  assert.ok(ready);
+  for(const [i,id] of ['left','right'].entries()){
+    assert.equal(results[i].code,0);
+    check(id,'unconfirmed_predecessor',2);
+  }
+  assert.notEqual((await invoke('broken','A',2,{FAKE_CRASH:'1'})).code,0);
+  await resume('afterCrash','A',2);
+  const partial=path.join(dir('B'),'summary.json');
+  fs.writeFileSync(partial,'{');
+  assert.notEqual((await invoke('incomplete','B',3)).code,0);
+  assert.equal(fs.readFileSync(partial,'utf8'),'{');
+  fs.renameSync(dir('B'),dir('unobserved'));
+  assert.deepEqual(await resume('hidden','A',2),b);
+  assert.equal(read('A').invocationId,a.invocationId);
+});
+
+test('continuity proof is hypothetical at protocol level, never inferred from numbers',()=>{
+  const keys=['inputTokens','cacheReadInputTokens','cacheCreationInputTokens','outputTokens'];
+  const row=values=>Object.fromEntries(keys.map((k,i)=>[k,values[i]]));
+  const usage=(n)=>({[SONNET]:row([7*n,2*n,n,4*n])});
+  const context={ model:SONNET, sessionId:'sample', ok:true, version:'2.1.302', profile:'review',
+    startedAt:'2026-01-02T00:00:00Z' };
+  const make=(id,n,previous,values=[7,2,1,4])=>{
+    const current=usage(n);
+    const result={session_id:'sample', subtype:'success', stop_reason:'end_turn',
+      result_index:0, queued_turn_count:0, subagent_stats:{spawned:0},
+      usage:Object.fromEntries(keys.map((k,i)=>[TOKEN_FIELDS[k],values[i]]))};
+    const delta=previous ? usageDelta(previous,{modelUsage:current}) : null;
+    const check=invocationUsage({...context,invocationId:id,previous,current,delta,result,
+      resumedFrom:previous?'sample':null});
+    return {...context,invocationId:id,profileInvocationId:id,requestedModel:SONNET,cliVersion:context.version,
+      toolProfile:context.profile,endedAt:context.startedAt,modelUsage:current,invocationUsage:check};
+  };
+  // Only this synthetic control assumes immediate order AND one counter epoch.
+  const assume=prior=>({...prior,directPredecessor:true});
+  const a=make('A',1,null), b=make('B',2,assume(a)), c=make('C',3,assume(b));
+  for (const [i,r] of [a,b,c].entries()){
+    assert.equal(r.invocationUsage.status,'verified');
+    assert.deepEqual(keys.map(k=>r.invocationUsage.fields[k].value),[7,2,1,4]);
+    assert.equal(keys.reduce((n,k)=>n+r.modelUsage[SONNET][k],0),14*(i+1));
+  }
+  assert.equal(make('C',3,assume(b),[6,3,1,4]).invocationUsage.status,'mismatch');
+  assert.equal(make('C',3,b,[6,3,1,4]).invocationUsage.status,'incomparable');
+  const uncertain=make('B',2,a);
+  assert.equal(uncertain.invocationUsage.reason,'unconfirmed_predecessor');
+  assert.equal(make('C',3,assume(uncertain)).invocationUsage.reason,'prior_scope');
+  assert.equal(make('C',2,{...a,endedAt:'2026-01-03T00:00:00Z'}).invocationUsage.reason,'chronology');
+  assert.equal(make('C',2,{...a,sessionId:'foreign'}).invocationUsage.reason,'predecessor');
+  assert.equal(make('C',2,{...a,toolProfile:'files'}).invocationUsage.reason,'model');
+  // Same visible snapshots. B can have left no increment on this branch,
+  // or the active period may have restarted from a larger, unseen baseline.
+  const observe=(between, reset)=>{
+    // Only the selected A and the resumed C are materialized by this host.
+    let baseline=1;
+    for(const delta of between) baseline+=delta;
+    if(reset) baseline=1; // same observed totals after a different counter period
+    return [a,make('C',baseline+1,a)];
+  };
+  const end=make('C',2,a);
+  const hidden=make('B',4,a);
+  assert.deepEqual(observe([],false),observe([0],false));
+  assert.deepEqual(observe([],false),observe([3],true));
+  assert.equal(make('C',3,assume({...b,profileInvocationId:'other'})).invocationUsage.reason,'predecessor');
+  assert.equal(make('C',3,assume({...b,requestedModel:'other'})).invocationUsage.reason,'model');
+  assert.equal(make('new',1,null).invocationUsage.status,'verified');
+  for(const [x,reason] of [[undefined,'missing'],[-1,'negative'],[0.5,'fraction'],['1','type'],[2**53,'unsafe']]){
+    const v=make('C',3,assume(b),[7,2,x,4]).invocationUsage;
+    assert.equal(v.fields.cacheCreationInputTokens.reason,reason);
+    assert.notEqual(v.status,'verified');
+  }
+  assert.equal(make('C',3,assume(b),[7,2,Number.MAX_SAFE_INTEGER,4]).invocationUsage.reason,'overflow');
+  assert.equal(make('C',3,assume(b),[7,2,0,4]).invocationUsage.fields.cacheCreationInputTokens.value,0);
+  const falling=assume({...b,modelUsage:{[SONNET]:row([14,4,4,8])}});
+  assert.equal(make('C',3,falling).invocationUsage.reason,'regression');
+  assert.equal(make('C',2,hidden).invocationUsage.reason,'prior_scope');
+  assert.equal(make('C',2,assume({...b,modelUsage:usage(4)})).invocationUsage.reason,'regression');
+  assert.equal(end.invocationUsage.reason,'unconfirmed_predecessor');
+});

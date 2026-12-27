@@ -118,10 +118,15 @@ Run its commands from that directory. See the root
 ## Repository URL
 
 For this distribution, use
-[Attys-syttA/Codex-on-Crack-Plus](https://github.com/Attys-syttA/Codex-on-Crack-Plus).
-Use `git remote -v` to check which repository the checkout tracks. If you have
-an upstream checkout and want to try Plus, clone the distribution
-repository into a separate folder and use the [installation guide](../INSTALL-IN-CODEX.md).
+[Attys-syttA/ATLAS](https://github.com/Attys-syttA/ATLAS).
+Use `git remote -v` to check which repository the checkout tracks. If your
+origin still points to this distribution under its former name,
+`Attys-syttA/Codex-on-Crack-Plus`, update it with
+`git remote set-url origin https://github.com/Attys-syttA/ATLAS.git`.
+Keep your local folder and plugin IDs unchanged.
+
+If you have an upstream checkout, clone ATLAS into a separate folder and
+use the [installation guide](../INSTALL-IN-CODEX.md).
 
 The former `ethanplusai/astra-flash-orchestrator` address redirects to the
 [original Codex on Crack project](https://github.com/ethanplusai/codex-on-crack).

@@ -171,7 +171,7 @@ export function createLocalSessionFlows(request, t = (en) => en) {
         check.checked = picked.has(entry.handle);
         check.disabled = reason !== null;
         const description = el('span', null, 'local-candidate-text');
-        const date = entry.updatedAt ? t(" · File updated ", " · Fájl módosítva ") + new Date(entry.updatedAt).toLocaleString('hu-HU') : '';
+        const date = entry.updatedAt ? t(" · File updated ", " · Fájl módosítva ") + new Date(entry.updatedAt).toLocaleString(t('en-US', 'hu-HU')) : '';
         description.append(
           el('strong', entry.label ?? t("Untitled session", "Névtelen munkamenet")),
           el('small', entry.project + (entry.projectCode ? ' · ' + entry.projectCode : '') + ' · ' + roles[entry.role]),

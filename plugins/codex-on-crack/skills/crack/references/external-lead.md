@@ -273,9 +273,13 @@ keeps the two apart:
 - `billing: "not-billed-via-api"`, `equivalentUsd` from the CLI, `billedUsd: null`.
 - `accountQuota: null` always; account quota is not observable here.
 - Session totals are cumulative (`counterKind: "authoritative-total"`). A resume
-  writes `authoritative-total-with-delta` and puts this invocation's increment in
-  `resume-delta.json` (`counterKind: "delta-this-invocation"`) and in the session
-  event's `data.delta`. Never add a delta to a cumulative total.
+  writes `authoritative-total-with-delta`. The figures in `resume-delta.json`
+  and the session event's `data.delta` are differences from the selected snapshot.
+  The legacy `counterKind: "delta-this-invocation"` identifies the wire format.
+  Neither that name nor `available: true` establishes continuity. Check
+  `invocationUsage.scopeConfirmed` and `invocationUsage.status` before interpreting
+  a difference. Normal resumes cannot rule out intervening calls or a reset.
+  Read the final call counters separately. Never add a delta to a cumulative total.
 - Worker and host events carry their own `usage.route`, `billing`, `billedUsd`
   or `equivalentUsd`, and `costSource`.
 

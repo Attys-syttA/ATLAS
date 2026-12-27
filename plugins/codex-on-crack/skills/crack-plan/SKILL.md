@@ -53,6 +53,10 @@ external adapter's `solo` mode and its readiness checks. When no configured work
 qualifies, say so and suggest `$codex-on-crack:crack-setup`; do not invent a
 substitute.
 
+For Codex-led work with both companions, plan [their distinct roles](../crack/references/protected-review.md#companion-roles).
+Identify which checks Opus may run and which material Antigravity may assess
+as text. Keep any required protected reviews explicit in the acceptance criteria.
+
 The [Antigravity companion](../crack/references/antigravity.md) uses the model
 configured in the Antigravity client. A Gemini model configured as a native
 Codex worker follows the same catalog and readiness checks as other native

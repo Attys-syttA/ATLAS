@@ -98,7 +98,7 @@ export function localPanelController(configPath, { env = process.env } = {}) {
   return { controller, local };
 }
 
-async function serve(values) {
+async function serve(values, annotate) {
   const port = values.port === undefined ? 4327 : Number(values.port);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('--port must be an integer from 0 to 65535');
   let controller;
@@ -116,6 +116,7 @@ async function serve(values) {
   if (values.managed && (values.demo || !secret || port !== 0)) throw new Error('Invalid managed launch.');
   delete process.env.COC_PANEL_MANAGED_SECRET;
   const launcher = secret ? createLauncherTickets(secret) : null;
+  controller.annotate = annotate;
   const { server, url, port: bound } = await startServer({ controller, port, local, launcher });
   if (launcher) {
     try { publishInstance(configPath, bound, secret, fileURLToPath(import.meta.url)); }
@@ -159,7 +160,7 @@ function check(values) {
   };
 }
 
-export async function main(argv = process.argv.slice(2)) {
+export async function main(argv = process.argv.slice(2), { annotate } = {}) {
   const [command, ...rest] = argv;
   let values;
   try {
@@ -214,7 +215,7 @@ export async function main(argv = process.argv.slice(2)) {
     return 0;
   }
   if (command === 'serve') {
-    await serve(values);
+    await serve(values, annotate);
     return null;
   }
   if (command === 'mcp') {

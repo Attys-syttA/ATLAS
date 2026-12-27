@@ -5,6 +5,7 @@
 // mutation additionally needs an explicit POST, `Content-Type: application/json`,
 // a matching Origin, and a small JSON object with only the expected keys.
 // Responses never contain filesystem paths.
+import panelPackage from '../package.json' with { type: 'json' };
 import crypto from 'node:crypto';
 import fsp from 'node:fs/promises';
 import http from 'node:http';
@@ -187,6 +188,10 @@ export function createHandler({ controller, token, port, local = null, launcher 
         catch (error) {
           if (!asset[2] || error.code !== 'ENOENT') throw error;
           data = await fsp.readFile(path.join(here, '..', 'assets', 'brand', asset[0]));
+        }
+        // The build already fills this slot in packaged HTML.
+        if (asset[0] === 'index.html' && /^\d+\.\d+\.\d+[\w.+-]*$/.test(panelPackage.version)) {
+          data = data.toString('utf8').replace('__PANEL_VERSION__', panelPackage.version);
         }
         send(res, 200, data, asset[1]);
         return;

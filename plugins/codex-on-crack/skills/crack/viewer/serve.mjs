@@ -50,13 +50,13 @@ function publicSource(index, source) {
   };
 }
 
-export async function viewerState({ runs = [], sessions = [], events = [], root = null, clock = () => new Date(), details = false, tailsState = null } = {}) {
+export async function viewerState({ runs = [], sessions = [], events = [], root = null, clock = () => new Date(), details = false, annotate, tailsState = null } = {}) {
   if (!runs.length && !sessions.length && !events.length) throw new Error('at least one --run, --session, or --events source is required');
   const collected = [];
   const sources = [];
 
   if (runs.length) {
-    const bridged = bridgeRuns(runs, { clock });
+    const bridged = bridgeRuns(runs, { clock, annotate });
     collected.push(...bridged.events);
     bridged.runs.forEach((run) => sources.push({
       kind: 'run', status: 'Watching', checkedAt: clock().toISOString(), errors: 0, partialLine: false,
@@ -123,7 +123,7 @@ export function authorizeRequest(req, { token, port }) {
   return 0;
 }
 
-export function createHandler({ token, port, runs = [], sessions = [], events = [], root = null, clock = () => new Date(), details = false }) {
+export function createHandler({ token, port, annotate, runs = [], sessions = [], events = [], root = null, clock = () => new Date(), details = false }) {
   // Keep incremental offsets across polls. Recreating Tail here on every
   // request would never advance past the 8 MB read budget of a large session.
   const tailsState = [];
@@ -138,7 +138,7 @@ export function createHandler({ token, port, runs = [], sessions = [], events = 
     if (cached === null || now - cachedAt > 1000) {
       pending = (async () => {
       try {
-        cached = await viewerState({ runs, sessions, events, root, clock, details, tailsState });
+        cached = await viewerState({ runs, sessions, events, root, clock, details, annotate, tailsState });
       } catch (error) {
         cached = { schemaVersion: 1, mode: 'Unavailable', events: [], sources: [], error: 'source_unreadable', coverage: COVERAGE };
       }
@@ -198,7 +198,9 @@ function isEntrypoint(argv = process.argv, moduleUrl = import.meta.url) {
   }
 }
 
-if (isEntrypoint()) {
+if (isEntrypoint()) await serve();
+
+export async function serve(annotate) {
   const { values } = parseArgs({
     strict: true,
     options: {
@@ -225,7 +227,7 @@ if (isEntrypoint()) {
     if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid port');
     const token = randomBytes(24).toString('hex');
     const options = {
-      token, runs: [...new Set(values.run ?? [])], sessions: [...new Set(values.session ?? [])],
+      token, annotate, runs: [...new Set(values.run ?? [])], sessions: [...new Set(values.session ?? [])],
       events: [...new Set(values.events ?? [])], root: values.root ?? null, details: values.details,
     };
     if (values['print-usage']) {

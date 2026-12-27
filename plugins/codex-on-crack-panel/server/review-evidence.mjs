@@ -28,6 +28,21 @@ const TOOLS = [
 ];
 export const REVIEW_TOOL_NAMES = Object.freeze(TOOLS.map(({ name }) => `mcp__crack_review__${name}`));
 
+// One evidence tool, named the way agy names it. Up to 1.5.25 every MCP tool had a name of its own. Later versions
+// load them on demand and wrap the call: call_mcp_tool with ServerName, ToolName and Arguments.
+// https://antigravity.google/docs/hooks/
+export function antigravityReviewTool(name, args) {
+  const own = TOOLS.find((entry) => name === `mcp_crack_review_${entry.name}`);
+  if (own) return own.name;
+  if (name !== 'call_mcp_tool' || !args || typeof args !== 'object' || Array.isArray(args) || args.ServerName !== 'crack_review') return null;
+  return TOOLS.find((entry) => entry.name === args.ToolName)?.name ?? null;
+}
+
+// The brief names the tools itself, so the reviewer needs no description file, which the policy would not let it read.
+export const ANTIGRAVITY_REVIEW_GUIDE = 'The evidence tools may be offered through call_mcp_tool. In that case call it with ServerName "crack_review", '
+  + 'the ToolName and its Arguments. Everything about them is here, so do not open any schema or instruction file: '
+  + JSON.stringify(TOOLS.map(({ name, description, inputSchema }) => ({ ToolName: name, description, Arguments: inputSchema.properties ?? {}, required: inputSchema.required ?? [] })));
+
 export function guardAntigravityReview(audit, armed) {
   const deny = { decision: 'deny', reason: 'Only the approved review evidence tools are available.' };
   try {
@@ -37,11 +52,12 @@ export function guardAntigravityReview(audit, armed) {
       return {};
     }
     if (input.hookEventName !== 'PreToolUse') return deny;
-    const { id, name } = input.toolCall ?? {};
-    const tool = TOOLS.find((entry) => name === `mcp_crack_review_${entry.name}`)?.name ?? null;
+    const { id, name, args } = input.toolCall ?? {};
+    const tool = antigravityReviewTool(name, args);
     const allow = !!tool && fs.existsSync(armed);
     fs.appendFileSync(audit, JSON.stringify({
       event: 'tool-gate', id: typeof id === 'string' ? id : null, tool, allow,
+      ...(!allow && typeof name === 'string' && /^[\w.-]{1,60}$/.test(name) ? { name } : {}),
     }) + '\n');
     return allow ? { decision: 'allow' } : deny;
   } catch {

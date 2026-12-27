@@ -377,7 +377,13 @@ function resumeCommand(argv) {
     budget: profile.budget,
     toolProfile: requestedProfile,
     profileTransition,
-    resumeBaseline: { modelUsage: previous.modelUsage },
+    resumeBaseline: {
+      modelUsage: previous.modelUsage, sessionId, requestedModel: previous.requestedModel,
+      // --run selects a baseline but cannot prove absence of intervening calls.
+      invocationId: previous.invocationId, profileInvocationId: profile.invocationId,
+      startedAt: previous.startedAt, endedAt: previous.endedAt, ok: previous.ok,
+      cliVersion: previous.cliVersion, toolProfile: previous.toolProfile, invocationUsage: previous.invocationUsage,
+    },
     signal,
     run: {
       runId: previous.runId ?? profile.identity?.runId ?? null,
@@ -426,6 +432,7 @@ function resumeCommand(argv) {
         requiredMcpTools: profile.requiredMcpTools,
       },
       profileTransition,
+      invocationUsage: summary.invocationUsage,
       delta,
     }, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
     return { ...summary, ...withRemediation(summary), resumeDelta: delta, resumeDeltaFile: deltaFile, reusedProfile: profile, profileTransition };

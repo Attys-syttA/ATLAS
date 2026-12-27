@@ -70,8 +70,8 @@ Then append `agent.returned`, `review.changes_requested`, `verification.reported
 (with `{"status":"passed"}` or `failed` / `not-run`), or `review.accepted` as those
 facts occur. Do not let a worker self-approve. The emitter validates each event
 and appends it with a unique ID and timestamp. The viewer sees it on the next poll.
-`--events` and `--session` can be repeated and combined. These commands are opt-in
-instrumentation, not yet automatic hooks in codex-on-crack.
+`--events` and `--session` can be repeated and combined. ATLAS records these events only
+when you run the commands explicitly.
 
 Schema: `{schemaVersion:1,eventId,agentId,parentAgentId,at,type,data}`. Supported
 types and plan validation are defined in `src/model.mjs`. Event history retains

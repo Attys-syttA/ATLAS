@@ -9,7 +9,9 @@ import { parseArgs } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { stopOwnedProcessTree } from './lib/external-lead.mjs';
 import { protectPrivateDirectorySync } from './lib/private-storage.mjs';
-import { cleanupReviewChecks, readProtectedReviewConfig, REVIEW_TOOL_NAMES } from './review-evidence.mjs';
+import {
+  ANTIGRAVITY_REVIEW_GUIDE, antigravityReviewTool, cleanupReviewChecks, readProtectedReviewConfig, REVIEW_TOOL_NAMES,
+} from './review-evidence.mjs';
 
 const protocolVersion = 1;
 const maxText = 64 * 1024;
@@ -18,6 +20,17 @@ const reviewTools = new Map(REVIEW_TOOL_NAMES.map((name) => {
   const tool = name.slice('mcp__crack_review__'.length);
   return [`Run mcp_crack_review_${tool}`, tool];
 }));
+// The same two forms as in the guard, as the client reports them over ACP. Anything that looks like a shell call is
+// never an evidence tool, whatever its title says.
+const shellKeys = ['CommandLine', 'command', 'cmd', 'Command'];
+function reviewToolOf({ kind, title, name, _meta, rawInput, args }) {
+  if (kind === 'other' && reviewTools.has(title)) return reviewTools.get(title);
+  const called = name ?? _meta?.toolName;
+  if (!['execute', 'other'].includes(kind) || (called === undefined ? !/^MCP Tool /.test(title ?? '') : called !== 'call_mcp_tool')) return undefined;
+  if (!rawInput || shellKeys.some((key) => Object.hasOwn(rawInput, key))) return undefined;
+  const tool = antigravityReviewTool('call_mcp_tool', rawInput) ?? undefined;
+  return args === undefined || antigravityReviewTool('call_mcp_tool', args) === tool ? tool : undefined;
+}
 const reviewSettings = {
   agentMode: 'plan',
   toolPermission: 'strict',
@@ -67,11 +80,20 @@ function trackReviewTools() {
   const denied = new Map();
   const permitted = new Set();
   const completed = [];
+  // The first event may hold less than the later ones. What a call is may become known, it may not change.
+  const identify = (call, event) => {
+    for (const key of ['kind', 'title', 'name', '_meta', 'rawInput', 'args']) if (event[key] !== undefined && event[key] !== null) call.facts[key] = event[key];
+    const tool = reviewToolOf(call.facts);
+    if (call.tool && (tool ? tool !== call.tool : event.rawInput)) throw new Error('Antigravity changed a tool call after it was identified.');
+    call.tool ??= tool;
+    return tool;
+  };
   return {
     permission({ toolCall, options }) {
-      const { toolCallId, kind, title } = toolCall ?? {};
-      const tool = kind === 'other' ? reviewTools.get(title) : undefined;
-      const allow = tool && calls.get(toolCallId)?.tool === tool && !permitted.has(toolCallId)
+      const { toolCallId, kind } = toolCall ?? {};
+      const known = calls.get(toolCallId);
+      // The request itself has to describe the evidence tool, not only an earlier event with the same id.
+      const allow = known && !known.terminal && identify(known, toolCall) && !permitted.has(toolCallId) && !denied.has(toolCallId)
         ? options?.find((option) => option.kind === 'allow_once' && typeof option.optionId === 'string') : null;
       if (allow) {
         permitted.add(toolCallId);
@@ -81,19 +103,23 @@ function trackReviewTools() {
         throw new Error('Invalid Antigravity permission request.');
       }
       denied.set(toolCallId, { kind: typeof kind === 'string' ? kind.slice(0, 40) : 'unknown' });
-      return { outcome: 'cancelled' };
+      // A plain refusal lets the review go on. "cancelled" would end the whole turn.
+      const reject = options?.find((option) => option.kind === 'reject_once' && typeof option.optionId === 'string');
+      return reject ? { outcome: 'selected', optionId: reject.optionId } : { outcome: 'cancelled' };
     },
-    update({ toolCallId, kind, title, status }) {
+    update(event) {
+      const { toolCallId, kind, status } = event;
       if (typeof toolCallId !== 'string') throw new Error('Invalid Antigravity tool event.');
       if (!calls.has(toolCallId)) {
         if (calls.size >= 256) throw new Error('Antigravity exceeded the tool event limit.');
         calls.set(toolCallId, {
           kind: ['read', 'edit', 'execute', 'search', 'fetch', 'other'].includes(kind) ? kind : 'unknown',
-          tool: kind === 'other' ? reviewTools.get(title) : undefined,
+          facts: {}, tool: undefined,
         });
       }
       const call = calls.get(toolCallId);
       if (call.terminal) throw new Error('Unexpected Antigravity tool update after completion.');
+      identify(call, event);
       if (status === 'completed') {
         if (!call.tool || denied.has(toolCallId)) {
           const category = ['read', 'edit', 'execute', 'search', 'fetch', 'other'].includes(kind) ? kind : 'unknown';
@@ -136,7 +162,10 @@ function trackReviewTools() {
       }
       if ([...callsByTool.values()].some(Boolean)) throw new Error('Antigravity tool operation lacks a review server receipt.');
       if (!receipts.some(({ tool, ok }) => tool === 'read_file' && ok)) {
-        throw new Error('Antigravity did not read frozen review evidence.');
+        // Names of refused operations only, so that the next failure explains itself.
+        const refused = [...new Set(gates.filter((gate) => !gate.allow).map((gate) => gate.name ?? 'unknown'))].slice(0, 6);
+        throw new Error('Antigravity did not read frozen review evidence.'
+          + (refused.length ? ` The guard refused: ${refused.join(', ')}.` : calls.size ? '' : ' It called no tool.'));
       }
       return { guardVerified: true, calls: receipts, denied: [...denied.values()] };
     },
@@ -297,7 +326,8 @@ async function exchange(prompt, { cwd, timeoutMs, executable, args, review, sign
       preflight = false;
     }
     const result = await ask((review
-      ? 'Use only the crack_review evidence tools for this review. Read frozen evidence, cite file and line, and report actual check results.\n\n'
+      ? 'Use only the crack_review evidence tools for this review. Read frozen evidence, cite file and line, and report actual check results.\n'
+        + ANTIGRAVITY_REVIEW_GUIDE + '\n\n'
       : 'Work from the supplied text only. Do not use any tools.\n\n') + prompt);
     if (result?.stopReason !== 'end_turn' || !answer.trim()) {
       throw new Error('Antigravity did not complete a non-empty answer.');

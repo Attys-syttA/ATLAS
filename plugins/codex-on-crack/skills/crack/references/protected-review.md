@@ -2,6 +2,35 @@
 
 Schedule independent review by default for substantial Crack assignments when the user permits review and an authorized route is available. The reviewer reads the baseline, candidate and checks directly, reports findings and leaves project edits and acceptance to the lead. A review does not itself authorize a provider, source transfer, spend, Git write or rollout.
 
+## Companion roles
+
+When the user chooses both companions for a Codex-led task, use the following
+division of work unless the user assigns different roles. Respect existing
+provider, evidence, tool and budget approvals for each assignment.
+
+- **Codex** plans and coordinates the work, implements or delegates changes,
+  runs host checks and makes the final acceptance decision. Compare findings
+  against the candidate and investigate disagreements before accepting changes.
+- **Claude Code Opus** independently inspects the frozen source through the
+  protected review profile. Use approved checks to test behavior and reproduce
+  reported defects. Credit a test run only when its receipt identifies the
+  check and outcome. Record unrun checks separately from source findings.
+- **Antigravity** provides [text-only advice](antigravity.md) on the design,
+  assumptions and authorized excerpts. Ask for counterexamples, alternatives
+  and missing test cases. It can also critique supplied test results. Attribute
+  the original run to the agent that performed it.
+
+For independent first opinions, give each companion the same question and
+criteria without sharing the other participants' conclusions. Identify the
+candidate and the material each actually saw. Codex can then provide approved
+results for a second pass and verify proposed tests within scope.
+
+If a requested protected review lacks a verified file read, record the failed
+attempt and leave that requirement open. Where text advice is authorized,
+request it separately and label it as advice on supplied material. Never count
+it as direct source inspection, test execution or approval. Keep the guard
+enabled and require fresh evidence before crediting a later protected review.
+
 ## Route selection
 
 - **Native CoC reviewer.** Use the approved role when the host can enforce the agreed workspace boundary. Give the reviewer a frozen copy of the exact candidate, including the approved uncommitted changes. Provide a disposable writable directory for tests and reports, while the original checkout and Git index remain outside its writable scope. A generated role's `writes = false` describes its assignment and inherits host permissions. Do not start it against a writable original checkout merely because it has that role.

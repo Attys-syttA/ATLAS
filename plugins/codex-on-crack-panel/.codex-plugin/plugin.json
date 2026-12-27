@@ -1,6 +1,6 @@
 {
   "name": "codex-on-crack-panel",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Workspaces for agent activity, recorded usage, and visual questions with feedback.",
   "author": {
     "name": "Ethan Rogers"
@@ -16,7 +16,7 @@
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
-    "displayName": "Codex on Crack",
+    "displayName": "ATLAS Control Panel",
     "shortDescription": "Follow the work. Review it in context.",
     "longDescription": "A workspace panel for registered sessions and runs. Follow phases and agents, inspect available usage, and answer visual questions without interrupting the conversation. Feedback and approval stay bound to the evidence revision.",
     "developerName": "Ethan Rogers",

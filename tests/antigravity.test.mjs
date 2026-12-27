@@ -5,7 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { runAntigravity } from '../plugins/codex-on-crack/skills/crack/scripts/antigravity.mjs';
-import { prepareReview } from '../plugins/codex-on-crack/skills/crack/scripts/review-evidence.mjs';
+import { antigravityReviewTool, guardAntigravityReview, prepareReview } from '../plugins/codex-on-crack/skills/crack/scripts/review-evidence.mjs';
 
 const fakeAgent = String.raw`
   const { createInterface } = require('node:readline');
@@ -99,11 +99,17 @@ const fakeReviewer = String.raw`
   const send = (payload) => console.log(JSON.stringify({ jsonrpc: '2.0', ...payload }));
   const reply = (id, result) => send({ id, result });
   const sessionId = 'isolated';
-  const tool = { toolCallId: 'read', kind: 'other', title: 'Run mcp_crack_review_read_file' };
+  const lazy = mode.startsWith('lazy');
+  const wrapped = { ServerName: mode === 'lazy-foreign' ? 'other' : 'crack_review', ToolName: 'read_file', Arguments: { file: 'review.txt' },
+    ...(mode === 'lazy-shell' ? { CommandLine: 'id' } : {}) };
+  const tool = lazy ? { toolCallId: 'read', name: 'call_mcp_tool', kind: 'execute', title: 'MCP Tool read_file', rawInput: wrapped }
+    : { toolCallId: 'read', kind: 'other', title: 'Run mcp_crack_review_read_file' };
+  const hookCall = lazy ? { id: 'read', name: 'call_mcp_tool', args: wrapped } : { id: 'read', name: 'mcp_crack_review_read_file' };
+  const first = lazy ? { toolCallId: 'read', kind: 'execute', title: tool.title } : tool; // The input comes only with the request.
   const blocked = { toolCallId: 'blocked', kind: 'execute', title: tool.title };
   const update = (sessionUpdate, details) => send({ method:'session/update', params:{ sessionId, update:{ sessionUpdate,...details } } });
   const request = (id, toolCall) => send({ id, method:'session/request_permission', params:{ sessionId, toolCall, options:[
-    {kind:'allow_always',optionId:'always'}, {kind:'allow_once',optionId:'once'} ] } });
+    {kind:'allow_always',optionId:'always'}, {kind:'allow_once',optionId:'once'}, ...(lazy ? [{kind:'reject_once',optionId:'no'}] : []) ] } });
   let server, promptId;
   lines.on('line', (line) => {
     const { id, method, params, result } = JSON.parse(line);
@@ -127,8 +133,15 @@ const fakeReviewer = String.raw`
         return reply(id, { stopReason:'end_turn' });
       }
       assert.match(params.prompt[0].text, /Use only the crack_review evidence tools/);
+      assert.match(params.prompt[0].text, /ServerName "crack_review"[\s\S]+"ToolName":"read_file"/);
       promptId = id;
       if (mode === 'timeout') return;
+      if (mode === 'no-tool') { update('agent_message_chunk', { content:{type:'text',text:'guess'} }); return reply(id, { stopReason:'end_turn' }); }
+      if (lazy || mode === 'retitled') {
+        update('tool_call', { ...first, status:'pending' });
+        if (mode === 'lazy-changed') update('tool_call_update', { ...tool, rawInput: { ...wrapped, ToolName: 'list_files' }, status:'in_progress' });
+        return request(91, mode === 'retitled' ? { ...tool, title: 'Remove everything' } : tool);
+      }
       if (mode === 'unsolicited') return update('tool_call', { ...blocked, status:'completed' });
       update('tool_call', { ...blocked, status:'pending' });
       if (mode === 'guard-denial') {
@@ -148,9 +161,16 @@ const fakeReviewer = String.raw`
         request(91, tool);
       }
     } else if (id === 91) {
+      if (['lazy-foreign', 'lazy-shell', 'retitled'].includes(mode)) {
+        assert.deepEqual(result.outcome, lazy ? { outcome:'selected', optionId:'no' } : { outcome:'cancelled' });
+        if (mode === 'lazy-foreign') assert.equal(guard('PreToolUse', hookCall).decision, 'deny');
+        update('tool_call_update', { toolCallId: 'read', status:'failed' });
+        update('agent_message_chunk', { content:{type:'text',text:'nothing'} });
+        return reply(promptId, { stopReason:'end_turn' });
+      }
       assert.deepEqual(result.outcome, { outcome:'selected', optionId:'once' });
       if (mode !== 'missing-hook-receipt') {
-        assert.deepEqual(guard('PreToolUse', { id:tool.toolCallId, name:'mcp_crack_review_read_file' }), { decision:'allow' });
+        assert.deepEqual(guard('PreToolUse', hookCall), { decision:'allow' });
       }
       if (mode !== 'missing-receipt') {
         const request = { jsonrpc:'2.0', id:1, method:'tools/call',
@@ -232,4 +252,32 @@ test('Antigravity review cleans up on timeout and cancellation', async (t) => {
   await pending;
   assert.notEqual(cancelledDir, workspace);
   await assert.rejects(fs.stat(cancelledDir), { code: 'ENOENT' });
+});
+
+test('Antigravity review accepts the wrapped tool call of agy 1.5.26 and later', async (t) => {
+  const { run, root } = await reviewFixture(t);
+  assert.deepEqual((await run('lazy-ok')).evidence, {
+    guardVerified: true, calls: [{ tool: 'read_file', ok: true, file: 'review.txt' }], denied: [],
+  });
+  await assert.rejects(fs.stat(await root('lazy-ok')), { code: 'ENOENT' });
+});
+
+test('Antigravity review keeps refusing foreign, disguised and changed wrapped calls', async (t) => {
+  const { run } = await reviewFixture(t);
+  await assert.rejects(run('lazy-foreign'), /did not read frozen review evidence\. The guard refused: call_mcp_tool\./);
+  await assert.rejects(run('lazy-shell'), /did not read frozen review evidence/);
+  await assert.rejects(run('retitled'), /did not read frozen review evidence/);
+  await assert.rejects(run('lazy-changed'), /changed a tool call after it was identified/);
+  await assert.rejects(run('no-tool'), /It called no tool/);
+});
+
+test('the guard knows exactly the four evidence tools in both forms', () => {
+  const args = { ServerName: 'crack_review', ToolName: 'read_file', Arguments: {} };
+  assert.equal(antigravityReviewTool('mcp_crack_review_run_check'), 'run_check');
+  assert.equal(antigravityReviewTool('call_mcp_tool', args), 'read_file');
+  for (const [name, value] of [['call_mcp_tool', undefined], ['call_mcp_tool', { ...args, ServerName: 'crack_review ' }], ['call_mcp_tool', { ...args, ToolName: 'write_file' }],
+    ['call_mcp_tool', { ...args, ToolName: 'toString' }], ['call_mcp_tool', [args]], ['read_resource', args], ['list_resources', args], ['run_command', args], ['view_file', args], ['mcp_other_read_file', args], [undefined, args]]) {
+    assert.equal(antigravityReviewTool(name, value), null);
+  }
+  assert.equal(typeof guardAntigravityReview, 'function');
 });

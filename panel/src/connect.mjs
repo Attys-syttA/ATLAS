@@ -5,6 +5,10 @@ import {validatePanelConfig} from './config.mjs';
 import { DEFAULT_SESSION_LABEL, fileIdentity, inspectSession, sessionForThread, workspaceKey } from './session-source.mjs';
 import { PanelError, verifyPrivateWriteSync, writeExclusiveSync } from './paths.mjs';
 const id=(prefix,s)=>prefix+crypto.createHash('sha256').update(s).digest('hex').slice(0,16);
+// Windows may name one folder with either E: or e:. The exact spelling is preferred, so registered ids never change.
+export function registeredWorkspace(workspaces, root, { real = fs.realpathSync.native, key = workspaceKey } = {}) {
+  return workspaces.find((w) => real(w.root) === root) ?? workspaces.find((w) => key(real(w.root)) === key(root));
+}
 export function connectSession({ configPath, file, thread, workspace, label, details, env }) {
   if (!workspace || Boolean(file) === Boolean(thread)) throw Error('Provide --workspace and one of --session, --thread or --current.');
   const root = fs.realpathSync.native(workspace);
@@ -12,7 +16,7 @@ export function connectSession({ configPath, file, thread, workspace, label, det
   const identity = inspectSession(source, path.resolve(workspace), thread?.toLowerCase());
   if (!identity) throw Error('The requested session log is missing.');
   return editConfig(configPath, (doc) => {
-    let w = doc.workspaces.find((w) => fs.realpathSync.native(w.root) === root);
+    let w = registeredWorkspace(doc.workspaces, root);
     if (!w) {
       w = { id: id('workspace-', root), root, label: path.basename(root) };
       doc.workspaces.push(w);

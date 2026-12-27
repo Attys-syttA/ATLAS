@@ -211,7 +211,8 @@ async function run(main) {
 // ../plugins/codex-on-crack/skills/crack/scripts/lib/lead-protocol.mjs
 import { createHash as createHash2 } from "node:crypto";
 var SCHEMA_VERSION = 1;
-var EXTERNAL_LEAD_MODELS = Object.freeze(["claude-opus-5-5", "claude-sonnet-5-5"]);
+var SONNET_MODEL = "claude-sonnet-5-5";
+var EXTERNAL_LEAD_MODELS = Object.freeze(["claude-opus-5-5", SONNET_MODEL]);
 var EXTERNAL_LEAD_MODEL = EXTERNAL_LEAD_MODELS[0];
 function isExternalLeadModel(model) {
   return EXTERNAL_LEAD_MODELS.includes(model);
@@ -619,7 +620,101 @@ function usageProvenance({ route = LEAD_ROUTE, reportedCostUsd = null } = {}) {
     note: "Non-subscription route; provider cost fields stay null unless a billing source supplies them."
   };
 }
-var USAGE_FIELDS = ["inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens"];
+var TOKEN_FIELDS = Object.freeze({
+  inputTokens: "input_tokens",
+  outputTokens: "output_tokens",
+  cacheReadInputTokens: "cache_read_input_tokens",
+  cacheCreationInputTokens: "cache_creation_input_tokens"
+});
+var USAGE_FIELDS = Object.keys(TOKEN_FIELDS);
+function countIssue(value) {
+  if (value === void 0) return "missing";
+  if (value === null) return "null";
+  if (typeof value !== "number") return "type";
+  if (!Number.isFinite(value)) return "non_finite";
+  if (value < 0) return "negative";
+  if (!Number.isInteger(value)) return "fraction";
+  return Number.isSafeInteger(value) ? null : "unsafe";
+}
+function comparisonIssue({
+  result,
+  current,
+  previous,
+  resumedFrom,
+  model,
+  sessionId,
+  startedAt,
+  invocationId,
+  version,
+  profile,
+  ok,
+  scopeIssue
+}) {
+  if (!result) return "missing_result";
+  if (scopeIssue) return scopeIssue;
+  if (!ok) return "failed";
+  if (typeof sessionId !== "string" || !sessionId || result.session_id !== sessionId) return "session";
+  if (result.subtype !== "success" || result.is_error || result.api_error_status != null) return "failed";
+  if (result.subagent_stats?.spawned !== 0 || result.queued_turn_count !== 0 || result.result_index !== 0 || result.stop_reason !== "end_turn") return "scope";
+  if (model !== SONNET_MODEL || version !== "2.1.302" || profile !== "review") return "unconfirmed_scope";
+  if (!current || Object.keys(current).length !== 1 || !Object.hasOwn(current, model)) return "model";
+  if (resumedFrom === null && previous === null) return null;
+  if (!resumedFrom || !previous?.modelUsage || !previous.invocationUsage) return "missing_baseline";
+  if (previous.ok !== true || previous.sessionId !== sessionId || resumedFrom !== sessionId || !previous.invocationId || previous.invocationId !== previous.profileInvocationId || !invocationId || previous.invocationId === invocationId) return "predecessor";
+  if (previous.requestedModel !== model || previous.cliVersion !== version || previous.toolProfile !== profile || Object.keys(previous.modelUsage).length !== 1 || !Object.hasOwn(previous.modelUsage, model)) return "model";
+  if (!(Date.parse(previous.startedAt) <= Date.parse(previous.endedAt) && Date.parse(previous.endedAt) <= Date.parse(startedAt))) return "chronology";
+  if (previous.invocationUsage.scopeConfirmed !== true || previous.invocationUsage.status !== "verified") return "prior_scope";
+  for (const field of USAGE_FIELDS) {
+    const before = previous.modelUsage[model]?.[field];
+    if (before !== void 0 && countIssue(before)) return "invalid_baseline";
+    if (current[model][field] < before) return "regression";
+  }
+  if (previous.directPredecessor !== true) return "unconfirmed_predecessor";
+  return null;
+}
+function invocationUsage(context) {
+  const { result, current, model, delta, previous, resumedFrom } = context;
+  const comparison = previous === null && resumedFrom === null ? "initial" : "delta";
+  let issue = comparisonIssue(context);
+  const counters = comparison === "initial" ? current?.[model] : delta?.models?.[model];
+  for (const values of [
+    USAGE_FIELDS.map((key) => result?.usage?.[TOKEN_FIELDS[key]]),
+    USAGE_FIELDS.map((key) => counters?.[key])
+  ]) {
+    if (!issue && values.every((value) => !countIssue(value)) && !Number.isSafeInteger(values.reduce((sum, value) => sum + value, 0))) issue = "overflow";
+  }
+  const fields = {};
+  let matched = 0;
+  let mismatch = false;
+  for (const field of USAGE_FIELDS) {
+    const value = result?.usage?.[TOKEN_FIELDS[field]];
+    const reason = context.scopeIssue === "conflicting_results" ? "conflicting_results" : countIssue(value);
+    const expected = counters?.[field];
+    if (reason) fields[field] = { status: "unknown", reason };
+    else if (issue || countIssue(expected)) {
+      fields[field] = { value, status: "unknown", reason: issue ?? "missing_counter" };
+      if (!countIssue(expected) && ["unconfirmed_predecessor", "prior_scope", "unconfirmed_scope"].includes(issue)) {
+        fields[field].numericEqual = value === expected;
+      }
+    } else if (expected !== value) {
+      fields[field] = { value, status: "mismatch", reason: "different_count" };
+      mismatch = true;
+    } else {
+      fields[field] = { value, status: "match" };
+      matched++;
+    }
+  }
+  const status = issue ? ["missing_baseline", "missing_result"].includes(issue) ? "unknown" : "incomparable" : mismatch ? "mismatch" : matched === USAGE_FIELDS.length ? "verified" : matched ? "partial" : "unknown";
+  return {
+    scope: "invocation",
+    source: "result.usage",
+    comparison,
+    status,
+    fields,
+    scopeConfirmed: issue === null,
+    reason: issue ?? (mismatch ? "different_count" : matched === USAGE_FIELDS.length ? null : "incomplete")
+  };
+}
 function usageDelta(previous, current) {
   if (!isPlainObject(previous?.modelUsage) || !isPlainObject(current?.modelUsage)) {
     return {
@@ -635,7 +730,7 @@ function usageDelta(previous, current) {
   let available = true;
   for (const [model, entry] of Object.entries(current.modelUsage)) {
     cumulative[model] = { ...entry, counterKind: "cumulative-session-total" };
-    const prior = previous.modelUsage[model];
+    const prior = Object.hasOwn(previous.modelUsage, model) ? previous.modelUsage[model] : void 0;
     if (!isPlainObject(prior)) {
       models[model] = { complete: false, note: "No prior total for this model; the current total is not a delta." };
       available = false;
@@ -645,8 +740,8 @@ function usageDelta(previous, current) {
     let complete = true;
     for (const field of USAGE_FIELDS) {
       const before = prior[field];
-      const after = entry[field];
-      if (before === void 0 || after === void 0) {
+      const after = entry?.[field];
+      if (countIssue(before) || countIssue(after)) {
         fields[field] = null;
         complete = false;
         continue;
@@ -747,8 +842,8 @@ var SCRUBBED_ENV = [
   /^OPENAI_/
 ];
 var MAX_PARSED_LINE_CHARS = 32 * 1024 * 1024;
-var MESSAGE_USAGE_FIELDS = ["input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"];
-var SESSION_USAGE_FIELDS = ["inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens"];
+var MESSAGE_USAGE_FIELDS = Object.values(TOKEN_FIELDS);
+var SESSION_USAGE_FIELDS = Object.keys(TOKEN_FIELDS);
 var CONTROL_TIMEOUT_MS = 4e3;
 var HEARTBEAT_INTERVAL_MS = 200;
 var HEARTBEAT_FRESH_MS = 2e3;
@@ -836,6 +931,12 @@ function buildLeadEnv({ baseEnv = process.env, model = EXTERNAL_LEAD_MODEL } = {
   }
   return env;
 }
+function recordDigest(value) {
+  return crypto.createHash("sha256").update(JSON.stringify(value)).digest("hex");
+}
+function validStreamId(id) {
+  return typeof id === "string" && id.length > 0 && !/[\s\x00-\x1f\x7f]/u.test(id);
+}
 var LeadStreamSummarizer = class {
   constructor({
     runId,
@@ -875,11 +976,11 @@ var LeadStreamSummarizer = class {
     this.oversizedLines = 0;
     this.duplicateRecords = 0;
     this.duplicateAssistantRecords = 0;
-    this.uuids = /* @__PURE__ */ new Set();
+    this.uuids = /* @__PURE__ */ new Map();
+    this.scopeIssue = null;
     this.init = null;
     this.assistantModels = /* @__PURE__ */ new Set();
     this.messages = /* @__PURE__ */ new Map();
-    this.toolUseIds = /* @__PURE__ */ new Set();
     this.toolCalls = /* @__PURE__ */ new Map();
     this.toolUses = {};
     this.toolErrors = 0;
@@ -937,14 +1038,33 @@ var LeadStreamSummarizer = class {
       this.malformedLines++;
       return;
     }
-    if (typeof rec.uuid === "string") {
+    const blocks = Array.isArray(rec.message?.content) ? rec.message.content : [];
+    const hasTools = blocks.some((b) => b?.type === "tool_use" || b?.type === "tool_result");
+    if (hasTools && blocks.some((b) => b?.type === "tool_use" && rec.type !== "assistant" || b?.type === "tool_result" && rec.type !== "user")) this.scopeIssue ??= "tool_role";
+    if (rec.uuid !== void 0 && !validStreamId(rec.uuid)) this.scopeIssue ??= "invalid_record_id";
+    if (typeof rec.uuid === "string" && rec.uuid.trim()) {
+      const digest = recordDigest(rec);
       if (this.uuids.has(rec.uuid)) {
+        if (this.uuids.get(rec.uuid) !== digest) {
+          this.scopeIssue ??= hasTools ? "conflicting_tool_record" : "conflicting_record";
+        }
+        if (rec.type === "result" && JSON.stringify(rec) !== JSON.stringify(this.result)) {
+          this.scopeIssue = "conflicting_results";
+        }
         this.duplicateRecords++;
         return;
       }
-      this.uuids.add(rec.uuid);
+      this.uuids.set(rec.uuid, digest);
     }
     const source = typeof rec.timestamp === "string" && Number.isFinite(Date.parse(rec.timestamp)) ? { at: new Date(rec.timestamp).toISOString(), atSource: "stream" } : { at: receivedAt, atSource: "receive-time" };
+    if (this.result && rec.type === "result") this.scopeIssue = "conflicting_results";
+    if (!this.scopeIssue) {
+      if (rec.parent_tool_use_id || blocks.some((item) => item?.type === "tool_use" && ["Agent", "Task"].includes(item.name))) this.scopeIssue = "subagent";
+      else if (rec.type === "system" && /compact|reset|retry|task|restore/.test(rec.subtype)) this.scopeIssue = "boundary";
+      else if (rec.type === "result" && (rec.api_error_status != null || rec.is_error)) this.scopeIssue = "failed";
+      else if (this.init && rec.session_id && rec.session_id !== this.init.sessionId) this.scopeIssue = "session";
+      else if ((!this.init || this.result) && ["user", "assistant", "result"].includes(rec.type)) this.scopeIssue = "order";
+    }
     if (rec.type === "system") this.#system(rec, source);
     else if (rec.type === "assistant") this.#assistant(rec, source);
     else if (rec.type === "user") this.#user(rec, source);
@@ -1001,6 +1121,7 @@ var LeadStreamSummarizer = class {
       this.malformedLines++;
       return;
     }
+    if (!validStreamId(message.id)) this.scopeIssue ??= "invalid_message_id";
     const synthetic = message.model === SYNTHETIC_MODEL;
     if (synthetic) this.syntheticRecords++;
     if (!synthetic && typeof message.model === "string" && !this.assistantModels.has(message.model)) {
@@ -1023,13 +1144,28 @@ var LeadStreamSummarizer = class {
     }
     this.messages.set(message.id, usage);
     if (!Array.isArray(message.content)) return;
+    const inRecord = /* @__PURE__ */ new Set();
     for (const block of message.content) {
-      if (!isPlainObject2(block) || block.type !== "tool_use" || typeof block.id !== "string") continue;
-      if (this.toolUseIds.has(block.id)) continue;
-      this.toolUseIds.add(block.id);
+      if (!isPlainObject2(block) || block.type !== "tool_use") continue;
+      if (!validStreamId(block.id)) {
+        this.scopeIssue ??= "invalid_tool_id";
+        this.#checkPaths(block.name, block.input);
+        continue;
+      }
+      const digest = recordDigest([message.id, block]);
+      const prior = this.toolCalls.get(block.id);
+      const duplicate = inRecord.has(block.id);
+      inRecord.add(block.id);
+      if (prior) {
+        if (prior.closed || duplicate || prior.digest !== digest) {
+          this.scopeIssue ??= "conflicting_tool_use";
+          this.#checkPaths(block.name, block.input);
+        }
+        continue;
+      }
       const name = typeof block.name === "string" ? block.name : "unknown";
       this.toolUses[name] = (this.toolUses[name] ?? 0) + 1;
-      this.toolCalls.set(block.id, name);
+      this.toolCalls.set(block.id, { name, digest, closed: false });
       if (isTerminalTool(name)) {
         this.terminalToolUses++;
         if (typeof block.input?.command === "string" && block.input.command) this.terminalCommands++;
@@ -1044,15 +1180,24 @@ var LeadStreamSummarizer = class {
     const content = rec.message?.content;
     if (!Array.isArray(content)) return;
     for (const block of content) {
-      if (!isPlainObject2(block) || block.type !== "tool_result" || typeof block.tool_use_id !== "string") continue;
-      if (this.toolFinished > 0 && this.toolCalls.get(block.tool_use_id) === void 0) continue;
+      if (!isPlainObject2(block) || block.type !== "tool_result") continue;
+      if (!validStreamId(block.tool_use_id)) {
+        this.scopeIssue ??= "invalid_tool_id";
+        continue;
+      }
+      const call = this.toolCalls.get(block.tool_use_id);
+      if (!call || call.closed) {
+        this.scopeIssue ??= call ? "duplicate_tool_result" : "unexpected_tool_result";
+        continue;
+      }
+      call.closed = true;
       const isError = block.is_error === true;
       if (isError) this.toolErrors++;
       this.toolFinished++;
       this.emit("tool.finished", {
         ...source,
         status: isError ? "error" : "completed",
-        data: { toolName: this.toolCalls.get(block.tool_use_id) ?? "unknown", toolUseId: block.tool_use_id, isError, toolOwner: "external-claude" }
+        data: { toolName: call.name, toolUseId: block.tool_use_id, isError, toolOwner: "external-claude" }
       });
     }
   }
@@ -1078,7 +1223,7 @@ var LeadStreamSummarizer = class {
       if (escapes) this.outsideWorkspace.push({ tool, key: "pattern", path: pattern });
     }
   }
-  finish({ exitCode = null, signal = null, timedOut = false, stopReason = null, spawnError = null, extraErrors = [], resumedFrom = null, resumeBaseline = null } = {}) {
+  finish({ exitCode = null, signal = null, timedOut = false, stopReason = null, spawnError = null, extraErrors = [], resumedFrom = null, resumeBaseline = null, startedAt = null } = {}) {
     const errors = [...extraErrors, ...this.streamErrors];
     const warnings = [];
     const requested = this.requestedModel;
@@ -1181,7 +1326,9 @@ var LeadStreamSummarizer = class {
     }
     const reportedCost = typeof result?.total_cost_usd === "number" ? result.total_cost_usd : null;
     const usage = usageProvenance({ route: LEAD_ROUTE, reportedCostUsd: reportedCost });
+    const ok = errors.length === 0;
     this.emit("usage.recorded", { status: "provisional", atSource: "receive-time", usage: { ...provisional }, data: {
+      invocationUsage: { scope: "invocation", status: "provisional" },
       usageScope: "message",
       counterKind: "per-message-snapshot",
       completeness: "provisional",
@@ -1190,8 +1337,26 @@ var LeadStreamSummarizer = class {
       note: "Per-message snapshots; never add these to the session total."
     } });
     const deltaUsage = resumeBaseline === null ? null : usageDeltaFor(resumeBaseline, modelUsage);
+    const check = invocationUsage({
+      result,
+      model: requested,
+      current: modelUsage,
+      delta: deltaUsage,
+      // Every launcher ends here. A saved baseline can supply counters, but
+      // cannot attest either an unbroken counter epoch or the previous writer.
+      previous: resumeBaseline === null ? null : { ...resumeBaseline, directPredecessor: false },
+      resumedFrom,
+      startedAt,
+      invocationId: this.identity.invocationId,
+      sessionId: this.init?.sessionId,
+      version: this.init?.cliVersion,
+      profile: this.toolProfile,
+      ok: ok && !signal && !timedOut && !stopReason,
+      scopeIssue: this.scopeIssue ?? (this.malformedLines || this.oversizedLines || this.syntheticRecords || !this.messages.size || !this.assistantModels.has(requested) ? "stream" : [...this.toolCalls.values()].some((call) => !call.closed) ? "pending_tool" : null)
+    });
     if (modelUsage) {
       this.emit("usage.recorded", { status: "final", atSource: "receive-time", usage: { ...modelUsage }, data: {
+        invocationUsage: check,
         usageScope: "session",
         counterKind: resumeBaseline === null ? "authoritative-total" : "authoritative-total-with-delta",
         completeness: "final",
@@ -1200,15 +1365,14 @@ var LeadStreamSummarizer = class {
         resumed: resumedFrom !== null,
         includesPriorTurns: resumedFrom !== null,
         delta: deltaUsage,
-        deltaScope: deltaUsage === null ? null : "this-invocation",
+        deltaScope: deltaUsage && check.scopeConfirmed ? "this-invocation" : null,
         billing: usage.billing,
         billedUsd: usage.billedUsd,
         equivalentUsd: usage.equivalentUsd,
         accountQuota: usage.accountQuota,
-        note: "Session totals are cumulative. Use data.delta for this invocation; never add cumulative totals across runs."
+        note: "Do not add cumulative totals. A delta compares snapshots and may span other calls or counter resets."
       } });
     }
-    const ok = errors.length === 0;
     const failureKind = ok ? null : unexpectedModels.length ? "model_mismatch" : this.authenticationRequired ? "authentication_required" : !result ? "incomplete_result" : exitCode !== 0 ? "process_failed" : timedOut ? "deadline" : "run_failed";
     this.emit(ok ? "agent.returned" : "agent.failed", {
       status: ok ? "completed" : "failed",
@@ -1259,7 +1423,8 @@ var LeadStreamSummarizer = class {
         stopReason: typeof result.stop_reason === "string" ? result.stop_reason : null
       } : null,
       modelUsage,
-      modelUsageSource: "result.modelUsage (cumulative CLI session totals; use resume-delta.json for this invocation)",
+      invocationUsage: check,
+      modelUsageSource: "result.modelUsage (cumulative CLI totals; resume-delta.json compares snapshots)",
       usage,
       provisionalMessageUsage: {
         ...provisional,
@@ -1291,27 +1456,11 @@ var LeadStreamSummarizer = class {
 };
 function usageDeltaFor(baseline, current) {
   if (!isPlainObject2(baseline?.modelUsage) || !isPlainObject2(current)) return null;
-  const models = {};
-  for (const [model, entry] of Object.entries(current)) {
-    const prior = baseline.modelUsage[model];
-    if (!isPlainObject2(prior)) {
-      models[model] = { complete: false, note: "No prior total for this model." };
-      continue;
-    }
-    const fields = { complete: true };
-    for (const field of SESSION_USAGE_FIELDS) {
-      const before = prior[field];
-      const after = entry[field];
-      if (before === void 0 || after === void 0 || after - before < 0) {
-        fields[field] = null;
-        fields.complete = false;
-      } else {
-        fields[field] = after - before;
-      }
-    }
-    models[model] = fields;
+  const { counterKind, models } = usageDelta(baseline, { modelUsage: current });
+  for (const entry of Object.values(models)) {
+    if (entry.note) entry.note = "No prior total for this model.";
   }
-  return { counterKind: "delta-this-invocation", models };
+  return { counterKind, models };
 }
 var LineSplitter = class {
   #decoder = new TextDecoder();
@@ -1786,7 +1935,8 @@ async function runExternalLead(options = {}) {
       spawnError,
       extraErrors,
       resumedFrom: resume,
-      resumeBaseline
+      resumeBaseline,
+      startedAt: startedAt.toISOString()
     }),
     invocationId,
     mode,
@@ -2417,7 +2567,20 @@ function resumeCommand(argv) {
     budget: profile.budget,
     toolProfile: requestedProfile,
     profileTransition,
-    resumeBaseline: { modelUsage: previous.modelUsage },
+    resumeBaseline: {
+      modelUsage: previous.modelUsage,
+      sessionId,
+      requestedModel: previous.requestedModel,
+      // --run selects a baseline but cannot prove absence of intervening calls.
+      invocationId: previous.invocationId,
+      profileInvocationId: profile.invocationId,
+      startedAt: previous.startedAt,
+      endedAt: previous.endedAt,
+      ok: previous.ok,
+      cliVersion: previous.cliVersion,
+      toolProfile: previous.toolProfile,
+      invocationUsage: previous.invocationUsage
+    },
     signal,
     run: {
       runId: previous.runId ?? profile.identity?.runId ?? null,
@@ -2471,6 +2634,7 @@ function resumeCommand(argv) {
         requiredMcpTools: profile.requiredMcpTools
       },
       profileTransition,
+      invocationUsage: summary.invocationUsage,
       delta
     }, null, 2)}
 `, { flag: "wx", mode: 384 });

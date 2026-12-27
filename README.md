@@ -1,20 +1,79 @@
-![Codex on Crack Plus](panel/assets/brand/banner_coc_plus.png)
+<img src="panel/atlas/ikonok/atlas.svg" width="84" alt="ATLAS">
 
-# Codex-on-Crack-Plus
+# ATLAS 2.2.9
+
+**Agent and Tool Launcher with Approvals and Supervision**
+
+Use Node.js 24.15 or later. Extract the whole archive before starting the panel.
+
+| Windows | Other platforms | What opens |
+| --- | --- | --- |
+| `ATLAS.cmd` | `npm run atlas` | Live overview. Open **Controls** to connect local sessions, review work or launch a configured task with confirmation. |
+| `ATLAS-sajat.cmd` | `npm run atlas:workspace` | Temporary read-only profile. Select a folder and optionally one matching Codex log. |
+| `ATLAS-elozetes.cmd` | `npm run atlas:demo` | Eleven pages with synthetic data. Sending and launching are disabled. |
+
+Select **EN** or **HU** to switch languages. Click the ATLAS logo for searchable help.
+[English guide](panel/atlas/sugo.en.md) · [Magyar súgó](panel/atlas/sugo.md).
+Press **o** then Enter to reopen the dashboard or **q** then Enter to stop it.
+Use the normal configuration or pass an explicit path with
+`npm run atlas -- --config /path/to/panel.json`.
+
+### Chat in the registered dashboard
+
+- **ChatGPT** uses your account after you sign in and explicitly allow plan usage.
+  Check the plan allowance and the extra credit setting before sending. ATLAS
+  never switches this conversation to a paid API key. It keeps completed exchanges
+  and summaries in local SQLite files under `~/.atlas-chatgpt`, separate from
+  ChatGPT web history. Your OS account protects these files. Signing out leaves
+  the conversations on disk. Delete individual conversations from Chat.
+  Choose **Stop** to interrupt a reply or summary and keep your draft. Each
+  request ends after 90 seconds without data or 15 minutes in total. Stopping
+  may still use part of your allowance. ATLAS never resends automatically.
+- **History settings** keeps 2, 4, 6, 8 or 12 recent exchanges in full.
+  Summaries are optional. Review each extra request before it uses your allowance.
+  Check the saved summary for mistakes. Older messages remain available locally.
+- **Codex** requires `ATLAS.cmd --codex-chat` or `npm run atlas -- --codex-chat`.
+  Only connect trusted local threads. Use `node panel/src/cli.mjs connect --workspace DIR --thread ID --details`
+  to opt a session into detailed viewing. Select that thread in Chat. Sending a
+  message can start work with the thread's permissions or queue it in its existing
+  client. Check the billing notice. Handle interactive questions in Codex.
+- **OpenAI API** starts as a local rehearsal. To enable paid requests separately,
+  initialise a one-time cap in US cents with `npm run atlas -- --init-budget-cents 2000`
+  (example USD 20, maximum USD 95). Set `ATLAS_OPENAI_API_KEY` only for that
+  process using a secret manager, then run `npm run atlas -- --openai`. This
+  mode replaces the ChatGPT card. Review the text and reservation before each
+  paid send. The ledger at `~/.atlas-openai/budget.sqlite` covers only this
+  installation. Other clients, taxes and price changes are outside the local cap.
+  A text-only request is limited to 64 KiB with up to 1,024 output tokens.
+  ATLAS reserves USD 2.21696 for Astra or USD 0.55424 for Sol per request.
+  With a budget in whole cents, you need at least USD 2.22 or USD 0.56 respectively.
+  The reservation covers 272,000 input tokens at the standard short rate.
+  Verified usage replaces it with the actual metered amount at the built-in rates.
+  If a request cannot be reconciled, its reservation stays in place. Check
+  [current pricing](https://developers.openai.com/api/docs/pricing/) before use.
+
+The demo and temporary workspace cannot use live chat or Controls. The demo
+illustrates the separate mail, local model and companion services. These
+services and their private configuration are outside this distribution.
+
+## Compatibility and provenance
+
+ATLAS retains the existing plugin IDs, commands and configuration paths so
+older installations keep working. The distribution is maintained by Attys.
 
 Coordinate configured models from Codex for planning, implementation, and review.
 
-Codex-on-Crack-Plus builds on Ethan Rogers's original
+ATLAS builds on Ethan Rogers's original
 [Codex on Crack](https://github.com/ethanplusai/codex-on-crack), formerly
 **Astra Flash Orchestrator**. We developed it further for our Windows-based
 Codex setup and the way we plan, delegate, and review work. The upstream base
 is [2.2.2+codex.20261002 (commit `9dee6ca`)](https://github.com/ethanplusai/codex-on-crack/commit/9dee6ca9aaa73e0008123eff872871e88b94a12a).
 The [MIT license and copyright notice](LICENSE) from the original project
-are preserved. CoC+ is maintained separately from upstream. See the
+are preserved. ATLAS is maintained separately from upstream. See the
 [source inventory](#sources-and-attribution).
 
-This source tree contains Core `2.2.8+codex.20261209` and optional Panel
-`0.6.1`.
+This source tree contains Core `2.2.9` and optional Panel
+`0.6.2`.
 
 > Run subagents through Opus 5.5.
 
@@ -30,7 +89,7 @@ You don't have to explain the CLI or your subscription in every prompt.
 [Workflow](docs/WORKFLOW.md) · [Panel](plugins/codex-on-crack-panel/README.md) ·
 [OpenCode / legacy installer](INSTALL-IN-OPENCODE.md)
 
-CoC+ is distributed from a reviewed export of the canonical development
+ATLAS is distributed from a reviewed export of the canonical development
 repository. Fixes are made in the development source and included in a later
 reviewed export. The GitHub CI configuration checks Windows and Ubuntu, the
 panel build, legacy tests, package integrity and dependency security.
@@ -97,8 +156,8 @@ their original text.
 
 Use **Connect sessions** (**Munkamenet csatlakoztatása**) to find and
 select local Codex sessions. Review the proposed project folder before
-confirming. Select a project to see its registered work under **Áttekintés**,
-**Ellenőrzés**, and **Használat és útvonalak**.
+confirming. Select a project to see its registered work under **Overview** (**Áttekintés**),
+**Review** (**Ellenőrzés**), and **Usage & routes** (**Használat és útvonalak**).
 
 - Follow phases, agents, model handoffs, and recorded tool activity.
 - See the selected session's role, model, and last recorded activity. The
@@ -120,7 +179,7 @@ access. Native workers need a compatible configured route. Claude mode needs
 the official Claude Code CLI, authenticated through your subscription.
 
 Run the commands below from the root of the
-[Codex-on-Crack-Plus checkout](https://github.com/Attys-syttA/Codex-on-Crack-Plus).
+[ATLAS checkout](https://github.com/Attys-syttA/ATLAS).
 Keep the checkout in a stable folder.
 [Installation guide with PowerShell commands](INSTALL-IN-CODEX.md)
 
@@ -139,7 +198,7 @@ Start a fresh conversation:
 
 > Help me plan this project. Check which models I have available, recommend
 > who should do what, and agree on the plan with me before building.
-> Connect this workspace and its runs to the Codex on Crack panel.
+> Connect this workspace and its runs to the ATLAS Control Panel.
 
 The three core skills are **crack-plan** (plan and choose), **crack-setup**
 (configure workers with preview and undo), and **crack** (execute and review).
@@ -189,7 +248,7 @@ records the complete resolved dependency tree.
 | --- | --- | --- |
 | [`@cfworker/json-schema` 4.1.1](https://github.com/cfworker/cfworker/tree/5409fdc2bd144f68e8b28c61c71fcb16600000a6/packages/json-schema) | MIT | JSON Schema validator included by the MCP SDK. |
 | [`@modelcontextprotocol/ext-apps` 1.7.5](https://github.com/modelcontextprotocol/ext-apps/tree/92f46a574568a3ddac7600343b7d3c4c4ed7b588) | Apache-2.0 and MIT, per the release's licensing transition | MCP App resources, client messaging and host theming. |
-| [`@modelcontextprotocol/sdk` 1.32.2](https://github.com/modelcontextprotocol/typescript-sdk/tree/3b73021a0a2272c0c04c3917bcdb03398b3ec63f) | MIT | MCP server, transports and protocol schemas. |
+| [`@modelcontextprotocol/sdk` 1.32.3](https://github.com/modelcontextprotocol/typescript-sdk/tree/430ae35504035ccc309a7d199c74a12c20dd2962) | MIT | MCP server, transports and protocol schemas. |
 | [`@modelcontextprotocol/core` 2.4.0](https://github.com/modelcontextprotocol/typescript-sdk/tree/951fe5603a7ec0b2dcb6a0b95d92cd86f93ad9e5/packages/core) | Apache-2.0 and MIT, per the release licensing notice | MCP protocol schemas used by the OpenAI extension. |
 | [`@openai/mcp-extensions` 0.2.1](https://github.com/openai/mcp-extensions/tree/36f8b38df179144b44d157133bbc5f7c6e353ace/typescript) | Apache-2.0 | ChatGPT extension metadata, App APIs and stylesheet. |
 | [`ajv` 8.20.0](https://github.com/ajv-validator/ajv/tree/0fba0b8e649909613cfce0999b149cd08f4a4987) | MIT | JSON Schema validation for the MCP server. |
@@ -202,7 +261,7 @@ records the complete resolved dependency tree.
 
 [esbuild 0.28.2](https://github.com/evanw/esbuild/tree/609683d892977362a0f99026cb74b96263d728a9)
 (MIT) bundles the panel JavaScript and embedded App.
-[jsdom 31.0.1](https://github.com/jsdom/jsdom/tree/b76da26fd3b2786771b493f0bbec8dbd7a3d36d0)
+[jsdom 31.3.0](https://github.com/jsdom/jsdom/tree/9ee247c02ae693a29eff4ecd1f610b313d62790b)
 (MIT) provides a DOM for panel tests. Both are development dependencies.
 
 ### Integration and design references
@@ -258,7 +317,7 @@ savings promise for this package or every model combination.
 
 ## Before you use it
 
-This is a preview build. See [troubleshooting](docs/TROUBLESHOOTING.md) for
+This is a local release rehearsal build. See [troubleshooting](docs/TROUBLESHOOTING.md) for
 setup and compatibility issues. Instructions and file scopes are not an OS sandbox.
 Your selected model, credentials, and permissions stay under your control.
 Use one active orchestration policy per task.

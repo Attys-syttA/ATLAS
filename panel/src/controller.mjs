@@ -29,7 +29,7 @@ import { EXTERNAL_LEAD_MODELS, isExternalLeadModel, isInsideRoot, normalizePath,
 import { writePrivateExclusiveFilesSync } from '../../plugins/codex-on-crack/skills/crack/scripts/lib/private-storage.mjs';
 import { bridgeRun } from '../../plugins/codex-on-crack/skills/crack/viewer/bridge.mjs';
 import { clean } from '../../plugins/codex-on-crack/skills/crack/viewer/src/adapter.mjs';
-import { reduceEvents, safeModelLabel } from '../../plugins/codex-on-crack/skills/crack/viewer/src/model.mjs';
+import { reduceEvents, safeModelLabel, usageView, usageLabels } from '../../plugins/codex-on-crack/skills/crack/viewer/src/model.mjs';
 import { ID_RE } from './config.mjs';
 import { ProfileLeases } from './lease.mjs';
 import {
@@ -52,7 +52,6 @@ const MAX_HISTORY_BYTES = 5 * 1024 * 1024;
 const RUN_INPUTS = Object.freeze([
   ['run.json', MAX_RUN_JSON_BYTES],
   ['summary.json', MAX_RUN_JSON_BYTES],
-  ['resume-delta.json', MAX_RUN_JSON_BYTES],
   ['events.public.jsonl', MAX_EVENTS_BYTES],
 ]);
 // The bridge falls back to the raw event stream only when no public stream exists.
@@ -204,7 +203,7 @@ export class PanelController {
       writePrivateExclusiveFilesSync(names.map((name) => [path.join(dir, name), files[name]]));
       let bridged = null;
       try {
-        bridged = bridgeRun(dir, index, { clock: this.clock });
+        bridged = bridgeRun(dir, index, { clock: this.clock, annotate: this.annotate });
       } catch {
         bridged = null;
       }
@@ -264,7 +263,9 @@ export class PanelController {
     const activeMs = isCount(summary?.result?.durationApiMs) ? summary.result.durationApiMs : null;
     const phaseRaw = summary?.phase ?? profile?.identity?.phase ?? null;
     const phase = typeof phaseRaw === 'string' && PHASE_RE.test(phaseRaw) ? phaseRaw : null;
-    const agents = bridged ? reduceEvents(bridged.events).map((agent) => ({
+    const reduced = bridged ? reduceEvents(bridged.events) : [];
+    const display = usageView(reduced.find(agent => agent.id === bridged?.run.agentId));
+    const agents = reduced.map((agent) => ({
       id: agent.id,
       parent: agent.parent,
       title: agent.title,
@@ -275,7 +276,7 @@ export class PanelController {
       activity: agent.activity ?? null,
       first: agent.firstActivity ?? agent.created,
       last: agent.last,
-    })) : [];
+    }));
     const activity = bridged ? bridged.events
       .filter((event) => event.type !== 'usage.recorded')
       .slice(-MAX_ACTIVITY)
@@ -288,7 +289,7 @@ export class PanelController {
       equivalentUsd: typeof entry.equivalentUsd === 'number' ? entry.equivalentUsd : null,
       billedUsd: typeof entry.billedUsd === 'number' ? entry.billedUsd : null,
     }));
-    const resumeDelta = bridged ? parseJson(files['resume-delta.json']) : null;
+    const resumeDelta = bridged?.usage?.delta;
     const publicEvents = bridged ? parseJsonl(files['events.public.jsonl']) : [];
     const hostRequests = publicEvents
       .filter((event) => event?.type === 'request.validated' && typeof event.data?.action === 'string')
@@ -356,8 +357,9 @@ export class PanelController {
       },
       usage: {
         models: usageModels,
+        ...(display && { display: { ...display, labels: usageLabels(display, (en, hu) => [en, hu]) } }),
         note: clean(bridged?.usage.note ?? 'No usage recorded.'),
-        resumeDelta: resumeDelta?.delta?.counterKind ? { counterKind: String(resumeDelta.delta.counterKind) } : null,
+        resumeDelta: resumeDelta?.counterKind ? { counterKind: String(resumeDelta.counterKind) } : null,
         billing: 'Subscription runs report a list-price equivalent, not a bill. Account quota is not observable here.',
       },
       agents,

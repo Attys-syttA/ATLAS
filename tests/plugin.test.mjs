@@ -27,7 +27,7 @@ test('manifest, marketplace, package.json, and VERSION agree', () => {
   assert.equal(readJson(path.join(ROOT, 'package.json')).version, version);
   assert.equal(manifest.skills, './skills/');
   assert.ok(fs.existsSync(path.join(PLUGIN, 'skills', 'crack', 'SKILL.md')));
-  assert.equal(manifest.interface.displayName, 'Codex on Crack');
+  assert.equal(manifest.interface.displayName, 'ATLAS');
   assert.ok(manifest.interface.defaultPrompt.length >= 1);
   const [entry] = marketplace.plugins;
   assert.equal(marketplace.name, 'codex-on-crack');

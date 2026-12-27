@@ -38,14 +38,17 @@ function h(tag, props = {}, ...children) {
 // ---------------------------------------------------------------- formatting
 
 const nf = new Intl.NumberFormat(undefined);
-const huActivityDate = new Intl.DateTimeFormat('hu-HU', { dateStyle: 'short' });
-const huActivityTime = new Intl.DateTimeFormat('hu-HU', { hour: '2-digit', minute: '2-digit' });
+const activityFormats = new Map(['en-US', 'hu-HU'].map((locale) => [locale, {
+  date: new Intl.DateTimeFormat(locale, { dateStyle: 'short' }),
+  time: new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }),
+}]));
 
-function activityTimestamp(iso, stacked = false) {
+function activityTimestamp(iso, stacked = false, locale = 'en-US') {
   const ms = Date.parse(iso);
   if (!Number.isFinite(ms)) return null;
-  const date = huActivityDate.format(ms);
-  const time = huActivityTime.format(ms);
+  const formats = activityFormats.get(locale);
+  const date = formats.date.format(ms);
+  const time = formats.time.format(ms);
   return h('time', { datetime: iso }, date, ' ', stacked ? h('span', { class: 'activity-clock', text: time }) : time);
 }
 
@@ -63,11 +66,11 @@ function duration(ms) {
   if (m < 60) return `${m}m ${String(s % 60).padStart(2, '0')}s`;
   return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
 }
-function clock(iso) {
+function clock(iso, locale = 'en-US') {
   const t = Date.parse(iso);
-  return Number.isFinite(t) ? new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';
+  return Number.isFinite(t) ? new Date(t).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) : '—';
 }
-function ago(iso, hu = false, dateLocale = hu ? 'hu-HU' : undefined) {
+function ago(iso, hu = false, dateLocale = hu ? 'hu-HU' : 'en-US') {
   const t = Date.parse(iso);
   if (!Number.isFinite(t)) return '';
   const s = Math.max(0, Math.round((Date.now() - t) / 1000));
@@ -174,7 +177,44 @@ export function mountPanel(root, transport) {
   let themeSeen = false;
   let savingDisplay = false;
   const t = (en, magyar) => hu ? magyar : en;
+  const dateLocale = () => hu ? 'hu-HU' : 'en-US';
   const notices = new Map([
+    ['Running session counter', 'Folyamatos munkamenetszámláló'],
+    ['Running session counter while the run is still active.', 'Folyamatos munkamenetszámláló, amíg a futás aktív.'],
+    ['Session total', 'Munkamenet összesen'],
+    ['Session total plus later records', 'Munkamenetösszesítés és későbbi bejegyzések'],
+    ['Message snapshots', 'Üzenetenkénti pillanatképek'],
+    ['Sum of model segments', 'Modellszakaszok összege'],
+    ["wall clock, start to end", "Teljes eltelt idő a kezdéstől a befejezésig"],
+    ["wall clock so far", "Eddig eltelt teljes idő"],
+    ["unknown", "ismeretlen"],
+    ["not reported", "nincs adat"],
+    ["API time reported by the CLI", "A parancssori kliens által közölt API-idő"],
+    ["Subscription runs report a list-price equivalent, not a bill. Account quota is not observable here.", "Az előfizetéses futások listaár szerinti becslést közölnek. A számlázott összeg és az előfizetési keret itt nem látható."],
+    ["Recorded session span, including time between turns; not active model time", "Naplózott munkamenet-időtartam, a fordulók közötti idővel együtt; nem aktív modellidő"],
+    ["Token counters only. Account allowance and billed costs are separate observations.", "Csak tokenszámlálók. Az előfizetési keret és a számlázott költség külön adat."],
+    ["Observed session: manage this conversation in Codex.", "Megfigyelt munkamenet: ezt a beszélgetést a Codexben kezelheted."],
+    ["No usable session usage recorded.", "Nincs használható naplózott munkamenethasználati adat."],
+    ["No usage recorded.", "Nincs naplózott használati adat."],
+    ["Not reported by the registered receipt", "A regisztrált bizonylat nem közli"],
+    ["Usage is not reported by this receipt.", "Ez a bizonylat nem közöl használati adatot."],
+    ["Not reported.", "Nincs adat."],
+    ["controller-enforced: a registered launch or resume waits for this approval", "A vezérlő ellenőrzi: a regisztrált indítás vagy folytatás erre a jóváhagyásra vár"],
+    ["monitored: the linked run was not started by this panel, so the gate is advisory", "Megfigyelt: a kapcsolt futást máshol indították; a jóváhagyási pont tájékoztató jellegű"],
+    ["recorded: no launch depends on this review", "Rögzített: ettől az ellenőrzéstől nem függ indítás"],
+    ["The host model is chosen in Codex. The panel cannot observe which model serves the host.", "A gazdamodellt a Codexben választod ki. A panel nem látja, melyik modell szolgálja ki a gazdát."],
+    ["Demo: no CLI is consulted.", "Bemutató: nincs parancssori lekérdezés."],
+    ["Configured CLI path (test hook).", "Beállított parancssori elérési út (tesztcsatlakozó)."],
+    ["The configured CLI path is missing or not executable.", "A beállított parancssori elérési út hiányzik vagy nem futtatható."],
+    ["The current Claude Code CLI availability is unknown.", "A Claude Code parancssori kliens elérhetősége ismeretlen."],
+    ["Official Claude Code CLI not found on PATH.", "A hivatalos Claude Code kliens nem található a PATH keresési útvonalon."],
+    ["CLI found; login and serving model are only verified by a run.", "A parancssori kliens elérhető; a bejelentkezést és a kiszolgáló modellt csak futás igazolja."],
+    ["A registered review receipt reports a completed ACP turn and tool guard verification.", "A regisztrált ellenőrzési bizonylat befejezett ACP-fordulót és eszközvédelmi ellenőrzést igazol."],
+    ["No verified review receipt is loaded. CLI presence only describes local availability.", "Nincs betöltött, ellenőrzött bizonylat. A parancssori kliens jelenléte csak a helyi elérhetőséget jelzi."],
+    ["Configured in the panel only. A recorded worker result with this model would verify it.", "Csak a panelben van beállítva. Ezt a modellt egy naplózott társügynökeredmény igazolhatja."],
+    ["A recorded worker result reported this model.", "Egy naplózott társügynökeredmény ezt a modellt közölte."],
+    ["Demo data: a synthetic worker result, not a verification.", "Bemutatóadat: mesterséges társügynökeredmény, nem ellenőrzés."],
+    ["Dispatch is performed by the Codex host. The panel shows requests; it never fakes execution.", "A társügynököt a Codex gazdaalkalmazás indítja. A panel a kéréseket mutatja; végrehajtást nem színlel."],
     ['The current configuration could not be verified. Showing the last valid source registrations.', 'A jelenlegi konfiguráció ellenőrzése sikertelen. Az utolsó érvényes forrásregisztrációk láthatók.'],
     ['An earlier approval applied to different evidence and no longer counts.', 'Egy korábbi jóváhagyás másik ellenőrzési anyagra vonatkozott, ezért már nem érvényes.'],
     ['The evidence file changed on disk after it was submitted; review the current bytes.', 'Az ellenőrzési anyag fájlja a beküldés után megváltozott. Ellenőrizd a jelenlegi változatot.'],
@@ -203,6 +243,12 @@ export function mountPanel(root, transport) {
       : `A jelenlegi anyag jóváhagyásra vár: „${gate[1]}”. A jóváhagyás a folytatáshoz is szükséges.`;
     const validation = text.match(/^The registered request does not validate \((\d+) problem\(s\)\)\.$/);
     if (validation) return `A regisztrált kérés ellenőrzése sikertelen (${validation[1]} probléma).`;
+    const recorded = text.match(/^The local Claude Code record (.+) reports (.+) on the subscription route\.$/);
+    if (recorded) return `A helyi Claude Code-napló (${recorded[1]}) a(z) ${recorded[2]} modellt közli az előfizetéses útvonalon.`;
+    const failed = text.match(/^A (.+) run failed with (.+)\.$/);
+    if (failed) return `A(z) ${failed[1]} futás hibával zárult: ${failed[2]}.`;
+    const sessionUsage = text.match(/^(.+); whole-session captured usage\. Input excludes cache reads\. Missing optional counters are unreported\.$/);
+    if (sessionUsage) return `${notice(sessionUsage[1])}; a teljes munkamenet rögzített használata. A bemenet nem tartalmazza a gyorsítótár-olvasást. A hiányzó opcionális számlálókhoz nincs adat.`;
     return notices.get(text) ?? text;
   }
   const unknown = (text = t("unknown", "ismeretlen")) => h("span", { class: "unknown", text });
@@ -250,7 +296,7 @@ export function mountPanel(root, transport) {
     hu = language === 'hu';
     if (browser) {
       document.documentElement.lang = hu ? 'hu' : 'en';
-      document.title = t('CoC+ · Sessions', 'CoC+ · Munkamenetek');
+      document.title = t('ATLAS · Sessions', 'ATLAS · Munkamenetek');
     }
   }
 
@@ -458,8 +504,8 @@ export function mountPanel(root, transport) {
   function connectionText() {
     if (transport.kind === 'replay') return t('Recorded · offline', "Felvétel · offline");
     if (ui.connection === 'live') {
-      if (ui.snapshot?.provenance === 'demo') return transport.kind === 'mcp' ? 'Example · Codex' : t('Example · localhost', "Példa · helyi kapcsolat");
-      return transport.kind === 'mcp' ? 'Connected via Codex' : t('Connected · localhost', "Csatlakoztatva · helyi kapcsolat");
+      if (ui.snapshot?.provenance === 'demo') return transport.kind === 'mcp' ? t("Example · Codex", "Példa · Codex") : t('Example · localhost', "Példa · helyi kapcsolat");
+      return transport.kind === 'mcp' ? t("Connected via Codex", "Csatlakoztatva a Codexen keresztül") : t('Connected · localhost', "Csatlakoztatva · helyi kapcsolat");
     }
     if (ui.connection === 'lost') return t('Disconnected', "Megszakadt a kapcsolat");
     return t('Connecting…', "Kapcsolódás…");
@@ -487,7 +533,7 @@ export function mountPanel(root, transport) {
     if (ui.connection === 'lost') {
       shell.append(h('div', { class: 'strip lost', role: 'alert' },
         h('span', { class: 'grow' }, h('strong', { text: t('Disconnected. ', "Megszakadt a kapcsolat. ") }),
-          ui.lastOk ? hu ? `Utolsó ismert állapot: ${clock(ui.lastOk.toISOString())}. ` : `Showing the last state from ${clock(ui.lastOk.toISOString())}. ` : '',
+          ui.lastOk ? hu ? `Utolsó ismert állapot: ${clock(ui.lastOk.toISOString(), dateLocale())}. ` : `Showing the last state from ${clock(ui.lastOk.toISOString(), dateLocale())}. ` : '',
           ui.error ?? ''),
         h('button', { class: 'button small', onclick: () => refresh({ force: true }) }, t('Retry', "Újrapróbálás"))));
     }
@@ -577,6 +623,8 @@ export function mountPanel(root, transport) {
     const count = s?.workspaces?.length ?? 0;
     const flows = local();
     const browserControls = browser ? h('div', { class: 'browser-controls' },
+      transport.dashboard ? h('button', { type: 'button', class: 'button', onclick: transport.dashboard },
+        t('Back to ATLAS', 'Vissza az ATLAS-hoz')) : null,
       flows ? localAction(t('Connect sessions', "Munkamenet csatlakoztatása"), 'local-connect',
         (trigger) => flows.connect(trigger, refreshLocal), 'primary local-connect') : null,
       h('div', { class: 'appearance-controls' }, languageControls(), themeControl())) : null;
@@ -584,9 +632,12 @@ export function mountPanel(root, transport) {
       h('div', { class: 'titlebar' },
         transport.banner
           ? h('h1', { class: 'brand-heading' },
-            h('img', { src: transport.banner, alt: 'Codex on Crack Plus', width: 1916, height: 821 }),
-            transport.version ? h('span', { class: 'panel-version', text: `Panel v${transport.version}` }) : null)
-          : h('h1', { text: 'Codex on Crack' }),
+            h('img', { src: transport.banner, alt: 'ATLAS', width: 60, height: 60 }),
+            h('span', { text: 'ATLAS' }),
+            transport.version ? h('span', { class: 'panel-version', text:
+              /^\d+\.\d+\.\d+[\w.+-]*$/.test(transport.version) ? `Panel v${transport.version}` :
+                t('Development build','Fejlesztői változat') }) : null)
+          : h('h1', { text: 'ATLAS' }),
         s && s.provenance !== 'unconfigured' ? h('span', { class: 'sub', text: `${count} ${t(count === 1 ? 'project' : 'projects', 'projekt')}` }) : null,
         h('span', { class: 'spacer' }),
         transport.useDemo && s?.provenance !== 'demo' && s?.provenance !== 'unconfigured' ? h('button', {class:'button ghost small', onclick:()=>switchDemo(true)}, t('Explore demo', 'Minta megnyitása')) : null,
@@ -614,12 +665,12 @@ export function mountPanel(root, transport) {
   function unconfigured(s) {
     return h('div', { class: 'welcome' },
       h('div', {class:'welcome-symbol'}, icon('layers')),
-      h('p', {class:'welcome-label', text:'Codex on Crack'}),
+      h('p', {class:'welcome-label', text:'ATLAS'}),
       h('h2', {text:t('Your build, in view.', "Munkamenetek áttekintése")}),
       h('p', {class:'welcome-copy', text:t('Follow the plan, see what each model is doing, and review the result. All alongside your conversation.', "Itt követheted a futásokat, a modellhasználatot és az ellenőrzésre beküldött munkát.")}),
       h('div', {class:'welcome-actions'},
-        host?.canDiscuss() ? h('button', {class:'button primary',onclick:openConnect}, 'Connect this project',icon('arrow')) : null,
-        transport.useDemo ? h('button', {class:`button ${host?.canDiscuss() ? '' : 'primary'}`, onclick:()=>switchDemo(true)}, 'Explore an example', icon('arrow')) : null,
+        host?.canDiscuss() ? h('button', {class:'button primary',onclick:openConnect}, t("Connect this project", "Projekt csatlakoztatása"),icon('arrow')) : null,
+        transport.useDemo ? h('button', {class:`button ${host?.canDiscuss() ? '' : 'primary'}`, onclick:()=>switchDemo(true)}, t("Explore an example", "Bemutató megnyitása"), icon('arrow')) : null,
         h('button', {class:'button', onclick:()=>refresh({force:true})}, t('Check connection', "Kapcsolat ellenőrzése"))),
       h('div', {class:'welcome-steps'},
         [['01',t('Plan together', "Tervezés"),t('Agree on the work and choose your models.', "Egyeztessétek a feladatot és a modelleket.")],['02',t('Follow the handoffs', "Futások követése"),t('See the lead, workers, and recorded activity.', "Tekintsd át a vezető ügynök, a társügynökök és az eszközök tevékenységét.")],['03',t('Review the result', "Eredmények ellenőrzése"),t('Compare evidence and give precise feedback.', "Nézd meg a beküldött anyagot, és adj visszajelzést.")]].map(([n,t,d])=>h('div', {}, h('span',{class:'step-number',text:n}),h('h3',{text:t}),h('p',{text:d})))),
@@ -632,10 +683,10 @@ export function mountPanel(root, transport) {
   }
 
   function openConnect() {
-    const text = 'Connect the project in this conversation to the build panel. Preserve existing registrations and keep launching disabled.';
-    dialog({heading:'Connect this project in chat?',confirm:'Send message',
-      body:[h('p',{class:'muted small',text:'The assistant will check this project and the panel configuration. This sends the following request to your conversation.'}),h('div',{class:'callout message',text})],
-      onConfirm:()=>act(()=>host.discuss(text),'Sent to the conversation. Refresh after the configuration is ready.'),
+    const text = t("Connect the project in this conversation to the build panel. Preserve existing registrations and keep launching disabled.", "Csatlakoztasd a beszélgetés projektjét a panelhez. Őrizd meg a meglévő regisztrációkat, és hagyd kikapcsolva az indítást.");
+    dialog({heading:t("Connect this project in chat?", "Csatlakoztatod ezt a projektet a csevegésben?"),confirm:t("Send message", "Üzenet küldése"),
+      body:[h('p',{class:'muted small',text:t("The assistant will check this project and the panel configuration. This sends the following request to your conversation.", "Az asszisztens ellenőrzi a projektet és a panel konfigurációját. A következő kérés kerül a beszélgetésbe.")}),h('div',{class:'callout message',text})],
+      onConfirm:()=>act(()=>host.discuss(text),t("Sent to the conversation. Refresh after the configuration is ready.", "Az üzenet a beszélgetésbe került. Frissíts a konfiguráció elkészülte után.")),
     });
   }
 
@@ -672,12 +723,18 @@ export function mountPanel(root, transport) {
     }
     const run = s.runs.find((r) => r.id === ui.runId) ?? null;
     const detail = h('div', { class: 'detail' });
-    if (run) detail.append(...runDetail(s, run));
+    const display = run?.usage?.display;
+    const meter = display?.labels && !display.native ? tokenDisplay(run, display) : null;
+    if (run) {
+      const parts = runDetail(s, run);
+      if (meter) parts.splice(1, 0, meter.body);
+      detail.append(...parts);
+    }
     else detail.append(h('div', { class: 'empty' }, h('h2', { text: t('No runs yet', "Még nincs csatlakoztatott munkamenet") }),
       h('p', { text: localFlows ? t('Find a local Codex session with Connect sessions.', "A Munkamenet csatlakoztatása gombbal kereshetsz a helyi Codex-munkamenetek között.")
         : t('Register a run directory in the panel configuration, or launch a registered profile once its gate is approved.',
           'Regisztrálj egy futási mappát a panel konfigurációjában, vagy indíts előzetesen jóváhagyott profilt.') })));
-    return h('div', { class: 'build-workspace' }, buildProgress(s), h('div', { class: 'split' }, h('aside', { class: 'sidebar' }, h('div',{class:'sidebar-caption',text:t('Build outline', "Projektek és futások")}), manage, hierarchy(s), launch(s)), detail));
+    return h('div', { class: 'build-workspace' }, buildProgress(s), meter?.trigger ?? (!run ? h('p',{class:'token-card',text:t('Select a run to see usage.','A fogyasztáshoz válassz futást.')}) : null), h('div', { class: 'split' }, h('aside', { class: 'sidebar' }, h('div',{class:'sidebar-caption',text:t('Build outline', "Projektek és futások")}), manage, hierarchy(s), launch(s)), detail));
   }
 
   function buildProgress(s) {
@@ -749,7 +806,7 @@ export function mountPanel(root, transport) {
       tree.append(h('button', {
         class: 'button ghost small tree-toggle', dataset: { key: 'toggle-completed' },
         onclick: () => { ui.showCompleted = !showingCompleted(); render(); },
-      }, hidden > 0 ? `Show ${hidden} completed` : t('Hide completed', "Befejezettek elrejtése")));
+      }, hidden > 0 ? t(`Show ${hidden} completed`, `${hidden} befejezett megjelenítése`) : t('Hide completed', "Befejezettek elrejtése")));
     }
     return tree;
   }
@@ -775,6 +832,43 @@ export function mountPanel(root, transport) {
     }
     return box;
   }
+
+  function tokenDisplay(run, view) {
+    const { call, session, status, hasCall } = view;
+    const fmt = n => Number.isSafeInteger(n) && n >= 0 ? nf.format(n) : '—';
+    const labels = view.labels;
+    const label = t(...labels.status);
+    const note = t(...labels.message);
+    const a=t(...labels.call)+' '+fmt(call?.total);
+    const b=t(...labels.session)+' '+fmt(session?.total);
+    const metric = (title, value) => h('div', { class: 'token-metric' },
+      h('span', { text: t(...title) }),
+      h('strong', { text: fmt(value) }),
+      h('span', { text: t('tokens','token') }));
+    const quality = () => h('span',{class:'status '+(status==='verified'?'good':status==='mismatch'?'bad':'warn'),text:label});
+    const body = h('section',{class:'token-card',tabindex:'-1',dataset:{key:'usage-target'}},
+      h('h3',{text:t('Usage','Fogyasztás')}),h('div', { class: 'token-pair' },
+        metric(labels.call, call?.total), metric(labels.session, session?.total)), quality(),
+      h('p',{text:note}), labels.note ? h('p',{text:t(...labels.note)}) : null,
+      disclosure('tokens-'+run.id,t('Usage breakdown','Fogyasztás részletei'),
+        h('p',{text:hasCall?t(...labels.source):t('No final call counters.','Nincs végleges hívásadat.')}),
+        view.snapshot ? h('p',{text:t('Running session snapshot','Előzetes munkamenetadat')+' · '+fmt(view.snapshot.total)}) : null,
+        hasCall && labels.fields.some(([key])=>call[key]===null)
+          ? h('p',{text:t('Missing','Hiányzik')+' · '+labels.fields.filter(([key])=>call[key]===null).map(([,name])=>t(...name)).join(', ')}) : null,
+        notes([...labels.fields.map(([key, title]) => [t(...title),fmt(call?.[key])]),
+          [t('Input including cache','Bemenet gyorsítótárral'),fmt(call?.input)],
+          ...view.rows.map(row=>[row.model+' · '+t('session','munkamenet'),fmt(row.total)])])));
+    const extra = view.supplement;
+    if (extra) body.append(disclosure('extra-'+run.id,t(...extra.title),
+      h('p',{text:t(...extra.message)}),notes(extra.rows.map(row=>[t(...row.label),
+        h('strong',{class:row.highlight?'status bad':'',text:row.value})]))));
+    const trigger=h('div',{class:'token-dock'},h('strong',{text:run.label}),
+      h('button',{class:'token-trigger',type:'button',dataset:{key:'usage-button'},'aria-label':[run.label,a,b,label].join(' · '),
+      onclick:()=>{body.focus({preventScroll:true});body.scrollIntoView?.({block:'center'});}},
+      h('span',{text:a}),h('span',{text:b}),quality()));
+    return {trigger,body};
+  }
+
 
   function runDetail(s, run) {
     const usage = run.usage.models;
@@ -805,9 +899,9 @@ export function mountPanel(root, transport) {
       run.mode ? fact(t('Mode', "Mód"), hu ? ({ solo: 'Önálló vezető', 'external-lead': 'Vezető és natív társügynök' })[run.mode] ?? run.mode : MODE[run.mode] ?? run.mode) : null,
         run.toolProfile ? fact(t('Tools', "Eszközök"), run.toolProfile) : null,
         fact(t('API-active time', "Aktív API-idő"), duration(run.timing.activeMs) ?? unknown(t('not reported', "nincs adat"))),
-        fact(t('Started', 'Kezdés'), browser ? activityTimestamp(run.startedAt) ?? unknown(t('not reported', 'nincs adat'))
-          : run.startedAt ? `${clock(run.startedAt)} · ${ago(run.startedAt)}` : unknown()),
-        showSessionFacts ? fact(t('Last activity', 'Utolsó tevékenység'), activityTimestamp(run.lastActivityAt) ?? unknown(t('not reported', 'nincs adat'))) : null),
+        fact(t('Started', 'Kezdés'), browser ? activityTimestamp(run.startedAt, false, dateLocale()) ?? unknown(t('not reported', 'nincs adat'))
+          : run.startedAt ? `${clock(run.startedAt, dateLocale())} · ${ago(run.startedAt, hu, dateLocale())}` : unknown()),
+        showSessionFacts ? fact(t('Last activity', 'Utolsó tevékenység'), activityTimestamp(run.lastActivityAt, false, dateLocale()) ?? unknown(t('not reported', 'nincs adat'))) : null),
     ];
     const localFlows = local();
     if (localFlows && run.kind === 'session') {
@@ -838,12 +932,12 @@ export function mountPanel(root, transport) {
       [t('Workspace', "Projekt"), run.workspace],
       [t('Origin', "Forrás"), run.origin === 'controller' ? t('Started through this panel’s controller.', 'A futást a panel vezérlője indította.')
         : t('Observed from its registered run directory; the panel did not start it.', 'A panel a regisztrált mappából figyeli a máshol indított futást.')],
-      [t('Elapsed', "Eltelt idő"), run.timing.elapsedBasis],
-      [t('Active', "Aktív idő"), run.timing.activeMs === null && run.timing.activeBasis === 'not reported' ? t('Not reported by the CLI.', "A parancssori eszköz nem közölt adatot.") : run.timing.activeBasis],
-      [t('Tokens', "Tokenek"), usage.length ? run.usage.note : t('Not recorded. Nothing is estimated.', "Nincs rögzített adat.")],
-      [t('Billing', "Számlázás"), run.usage.billing],
-      [t('Cancel', "Megszakítás"), cancel.allowed ? t('Available', "Elérhető") : cancel.reason],
-      [t('Resume', "Folytatás"), resume.allowed ? t('Available: resumes into a new run directory.', 'A folytatás új futási mappát hoz létre.') : resume.reason],
+      [t('Elapsed', "Eltelt idő"), notice(run.timing.elapsedBasis)],
+      [t('Active', "Aktív idő"), run.timing.activeMs === null && run.timing.activeBasis === 'not reported' ? t('Not reported by the CLI.', "A parancssori eszköz nem közölt adatot.") : notice(run.timing.activeBasis)],
+      [t('Tokens', "Tokenek"), usage.length ? notice(run.usage.note) : t('Not recorded. Nothing is estimated.', "Nincs rögzített adat.")],
+      [t('Billing', "Számlázás"), notice(run.usage.billing)],
+      [t('Cancel', "Megszakítás"), cancel.allowed ? t('Available', "Elérhető") : notice(cancel.reason)],
+      [t('Resume', "Folytatás"), resume.allowed ? t('Available: resumes into a new run directory.', 'A folytatás új futási mappát hoz létre.') : notice(resume.reason)],
       sharingNote('run'),
     ].filter(Boolean))));
     return parts.filter(Boolean);
@@ -852,7 +946,7 @@ export function mountPanel(root, transport) {
   function sessionFacts(run) {
     const role = { host: t('Main session', 'Fő munkamenet'), 'native-worker': t('Native worker', 'Natív társügynök') }[run.sessionRole];
     const model = run.model && run.model !== 'Unknown' ? run.model : null;
-    const fields = [[t('Role', 'Szerep'), role], [t('Model', 'Modell'), model], [t('Last recorded activity', 'Utolsó naplózott aktivitás'), activityTimestamp(run.lastActivityAt)]];
+    const fields = [[t('Role', 'Szerep'), role], [t('Model', 'Modell'), model], [t('Last recorded activity', 'Utolsó naplózott aktivitás'), activityTimestamp(run.lastActivityAt, false, dateLocale())]];
     return h('dl', { class: 'metrics session-summary', 'aria-label': t('Session summary', 'Munkamenet összefoglalója') },
       fields.map(([label, value]) => h('div', { class: 'metric' },
         h('dt', { class: 'metric-label', text: label }),
@@ -936,15 +1030,15 @@ export function mountPanel(root, transport) {
     if (!host?.canDiscuss()) return null;
     return h('button', {
       class: 'button ghost small', disabled: ui.busy, dataset: { key: `discuss-${kind}-${id}` },
-      title: 'Preview a short factual message about this selection, then send it to the conversation',
+      title: t("Preview a short factual message about this selection, then send it to the conversation", "Tekints meg egy rövid, tényszerű üzenetet a kijelölt elemről, majd küldd a beszélgetésbe"),
       onclick: () => openDiscuss(kind, id),
-    }, 'Discuss in chat…');
+    }, t("Discuss in chat…", "Megbeszélés a csevegésben…"));
   }
 
   // A text-only note in Details when selection facts reach the conversation.
   function sharingNote(kind) {
     if (!host?.canShareContext()) return null;
-    return ['Conversation', `Selecting this ${kind} shares its id, label, state, model or gate, timing, and counts with the conversation. Transcripts, activity, logs, evidence, and paths are not shared.`];
+    return [t('Conversation', 'Beszélgetés'), t(`Selecting this ${kind} shares its id, label, state, model or gate, timing, and counts with the conversation. Transcripts, activity, logs, evidence, and paths are not shared.`, `A kijelölt ${kind === 'run' ? 'futás' : 'ellenőrzés'} azonosítója, neve, állapota, modellje vagy jóváhagyási pontja, ideje és számlálói a beszélgetésbe kerülnek. Az átiratok, tevékenységek, naplók, ellenőrzési anyagok és útvonalak kimaradnak.`)];
   }
 
   function activity(run) {
@@ -955,8 +1049,8 @@ export function mountPanel(root, transport) {
       },label)));
     return section(t('Activity', "Tevékenység"), t('Recorded events', "Naplózott események"),filters,
       events.length?h('ul',{class:browser ? 'list activity dated-activity' : 'list activity'},events.slice(0,ui.activityLimit).map(event=>h('li',{},
-        browser ? activityTimestamp(event.at, true) ?? h('span', { class: 'small muted', text: '—' })
-          : h('time',{datetime:event.at,text:clock(event.at)}),
+        browser ? activityTimestamp(event.at, true, dateLocale()) ?? h('span', { class: 'small muted', text: '—' })
+          : h('time',{datetime:event.at,text:clock(event.at, dateLocale())}),
         h('span',{class:'event-mark'},icon(event.type.startsWith('tool.')?'code':'activity')),
         h('span',{class:'event-text',text:event.text})))):h('p',{class:'muted small',text:t('No activity recorded for this filter.', "Ehhez a szűrőhöz nincs naplózott esemény.")}),
       events.length>ui.activityLimit?h('button',{class:'button ghost small load-events',onclick:()=>{ui.activityLimit+=30;render();}},hu ? `Továbbiak · még ${events.length-ui.activityLimit}` : `Show more · ${events.length-ui.activityLimit} remaining`):null);
@@ -1013,13 +1107,13 @@ export function mountPanel(root, transport) {
           dot(d.decision === 'approve' ? 'ok' : 'warn'),
           h('div', {},
             h('div', {}, h('strong', { text: d.decision === 'approve' ? t('Approved', "Jóváhagyva") : d.decision==='feedback'?t('Feedback saved', "Visszajelzés mentve"):t('Changes requested', "Módosítás kérve") }), hu ? ` · ${d.revision ?? "?"}. változat` : ` · revision ${d.revision ?? "?"}`, d.current ? '' : t(' · earlier evidence', " · korábbi anyag")),
-            h('div', { class: 'who', text: `${hu && d.channel === 'local-ui' ? 'Helyi panel' : CHANNEL[d.channel] ?? d.channel} · ${clock(d.at)} · ${ago(d.at, hu, browser ? 'hu-HU' : undefined)}` }),
+            h('div', { class: 'who', text: `${hu ? ({ 'local-ui': 'Helyi panel', 'mcp-app': 'Codex alkalmazásnézet (a gazdaalkalmazás rögzítette)', 'demo-ui': 'Bemutató döntés' }[d.channel] ?? d.channel) : CHANNEL[d.channel] ?? d.channel} · ${clock(d.at, dateLocale())} · ${ago(d.at, hu, dateLocale())}` }),
             d.feedback ? h('div', { class: 'text', text: d.feedback }) : null))))));
     }
     parts.push(disclosure(`review-${review.id}`, t('Details', "Részletek"), notes([
-      [t('Gate', "Jóváhagyási pont"), review.gateEnforcement],
+      [t('Gate', "Jóváhagyási pont"), notice(review.gateEnforcement)],
       [t('Decision', "Döntés"), transport.kind === 'mcp'
-        ? 'Recorded as a host-mediated decision from this app view, bound to this exact revision. The assistant cannot record it with its own tools.'
+        ? t('Recorded as a host-mediated decision from this app view, bound to this exact revision. The assistant cannot record it with its own tools.', 'A döntést a gazdaalkalmazás rögzíti az adott változathoz. Az asszisztens a saját eszközeivel nem rögzíthet döntést.')
         : t('Recorded as a decision from the local panel client (session token), bound to this exact revision. The token identifies a local client, not a person. New evidence makes it stale.',
           'A döntés az adott változathoz tartozik. A munkamenettoken a helyi panelkliens azonosítója. Új ellenőrzési anyag esetén a jóváhagyást meg kell ismételni.')],
       [t('Reference', "Referencia"), review.reference?.label ?? t('Not registered', "Nincs regisztrálva")],
@@ -1034,7 +1128,7 @@ export function mountPanel(root, transport) {
   // flickers an image whose evidence did not change.
   function imageFailure() {
     return h('div', { class: 'placeholder', text: transport.kind === 'mcp'
-      ? 'This view could not display the image. Open the localhost panel to review it.'
+      ? t("This view could not display the image. Open the localhost panel to review it.", "Ez a nézet nem tudta megjeleníteni a képet. Az ellenőrzéshez nyisd meg a helyi panelt.")
       : t('The image could not be displayed.', "A kép nem jeleníthető meg.") });
   }
 
@@ -1171,11 +1265,11 @@ export function mountPanel(root, transport) {
       ])));
     const unreported = t('unreported', 'nincs adat');
     const routeDetails = s.routes.map((route) => {
-      if (!route.provider) return [route.label, route.detail];
+      if (!route.provider) return [route.label, notice(route.detail)];
       const config = route.configured ? t('Configured', 'Beállítva') : t('No matching configuration', 'Nincs egyező beállítás');
       const availability = ROUTE_STATUS[route.availability]?.[hu ? 2 : 0] ?? t('Unknown', 'Ismeretlen');
       return [route.label, [
-        route.detail, config, `CLI: ${availability}`,
+        notice(route.detail), config, `CLI: ${availability}`,
         `${t('Requested', 'Kért modell')}: ${route.requestedModel ?? unreported}`,
         `${t('Reported', 'Jelentett modell')}: ${route.reportedModel ?? unreported}`,
         t('Independent model attestation: unreported', 'Független modell-igazolás: nincs adat'),
@@ -1273,17 +1367,17 @@ export function mountPanel(root, transport) {
   function openDiscuss(kind, id) {
     const text = host?.discussText(ui.snapshot, { kind, id }) ?? null;
     if (!text) {
-      toast('This selection is no longer registered.', 'bad');
+      toast(t("This selection is no longer registered.", "A kijelölt elem már nincs regisztrálva."), 'bad');
       return;
     }
     dialog({
-      heading: kind === 'run' ? 'Discuss this run in chat?' : 'Discuss this review in chat?',
-      confirm: 'Send message',
+      heading: kind === 'run' ? t("Discuss this run in chat?", "Megbeszéled ezt a futást a csevegésben?") : t("Discuss this review in chat?", "Megbeszéled ezt az ellenőrzést a csevegésben?"),
+      confirm: t("Send message", "Üzenet küldése"),
       body: [
-        h('p', { class: 'muted small', text: 'This sends the message below to the conversation as you. It cannot approve, request changes, or launch anything.' }),
+        h('p', { class: 'muted small', text: t("This sends the message below to the conversation as you. It cannot approve, request changes, or launch anything.", "Az alábbi üzenetet a nevedben küldi a beszélgetésbe. Ezzel nem hagyhatsz jóvá, nem kérhetsz módosítást és nem indíthatsz semmit.") }),
         h('div', { class: 'callout message', text }),
       ],
-      onConfirm: () => act(() => host.discuss(text), 'Sent to the conversation.'),
+      onConfirm: () => act(() => host.discuss(text), t("Sent to the conversation.", "Az üzenet a beszélgetésbe került.")),
     });
   }
 

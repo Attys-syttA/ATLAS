@@ -85,3 +85,11 @@ The project owner supplied and approved the replacement banner as “Neon Codex 
 - [icon_hexagon_coc_plus.png](panel/assets/brand/icon_hexagon_coc_plus.png) · SHA-256 `c8e5787055c3ae831c544f4c839506bb62b0cf840eee2f8787c7adb15ecd2ca7`
 - [icon_squircle_coc_plus.png](panel/assets/brand/icon_squircle_coc_plus.png) · SHA-256 `d308c1f3bcdb30291ee4a7a29c204d88f0f23510a1e372350f6d7a98c66355b4`
 - [CoC_Plus_v1.2.ico](panel/assets/brand/CoC_Plus_v1.2.ico) · SHA-256 `e8f3ccd6f366a7c390437c04c84f5adc24ea596caab086fe059ba4667d030ec2`
+
+## ATLAS interface
+
+The ATLAS logo and navigation artwork belong to the ATLAS interface.
+See the [background credits](panel/atlas/hatterek/Forrasok.md) for the rendered
+scenes, map and typefaces. Model icons are from Lobe Icons
+([inventory](panel/atlas/ikonok/Forrasok.txt), [MIT licence](panel/atlas/ikonok/LICENSE.txt)).
+The original project licence and third-party notices remain in this distribution.

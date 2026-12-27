@@ -111,9 +111,9 @@ export async function buildAll({ out = OUT } = {}) {
   fs.copyFileSync(REVIEW_SERVER, path.join(OUT_DIR, 'review-evidence.mjs'));
   // esbuild keeps each entry's own shebang, so the banners add none.
 
-  const banner = fs.readFileSync(path.join(ROOT, 'assets/brand/banner_coc_plus.png')).toString('base64');
+  const banner = fs.readFileSync(path.join(ROOT, 'src/ui/icon.svg')).toString('base64');
   const app = await build({
-    entryPoints: ['src/ui/mcp-entry.mjs'], define: { __PANEL_BRAND_DATA__: JSON.stringify('data:image/png;base64,' + banner) }, bundle: true, write: false, format: 'iife', platform: 'browser',
+    entryPoints: ['src/ui/mcp-entry.mjs'], define: { __PANEL_BRAND_DATA__: JSON.stringify('data:image/svg+xml;base64,' + banner) }, bundle: true, write: false, format: 'iife', platform: 'browser',
     target: 'es2022', minify: true, legalComments: 'none', charset: 'utf8', logLevel: 'warning', absWorkingDir: ROOT, metafile: true,
   });
   const script = app.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');

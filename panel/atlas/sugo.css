@@ -1,0 +1,66 @@
+/* A súgó ablaka. A színek, a betű és a lekerekítés a panel.css változóiból jönnek, ezért minden palettával együtt vált. */
+dialog.sugo{width:min(72rem,96vw);max-width:none;height:min(60rem,92dvh);max-height:none;padding:0;overflow:hidden;--i2:var(--acc);--id:color-mix(in srgb,var(--acc) 15%,transparent);--ik:var(--s1)}
+dialog.sugo[open]{display:flex;flex-direction:column}
+.sugo-fej{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem 1rem;padding:.8rem 1.2rem;border-bottom:1px solid var(--line);flex:none}
+.sugo-fej h2{margin:0}.sugo-fej input{flex:1 1 11rem;max-width:22rem;margin-right:auto}.sugo-fej .acts{margin:0}
+.sugo-test{display:grid;grid-template-columns:17rem minmax(0,1fr);grid-template-rows:minmax(0,1fr);flex:1;min-height:0}
+.sugo-test>select{display:none}
+.sugo-tartalom{overflow:auto;padding:.6rem;border-right:1px solid var(--line);background:var(--tile)}
+.sugo-tartalom div+div{margin-top:.8rem}.sugo-tartalom div>b{display:block;padding:.2rem .6rem;font-size:.87rem;font-weight:600}
+.sugo-tartalom button{display:flex;align-items:center;gap:.6rem;width:100%;min-height:2.3rem;padding:.3rem .6rem;border:0;border-radius:var(--rb,.5rem);background:none;color:var(--ink);font:inherit;font-size:.95rem;line-height:1.3;text-align:left;cursor:pointer}
+.sugo-tartalom button:hover{background:var(--hov)}
+.sugo-tartalom button[aria-current]{background:color-mix(in srgb,var(--acc) 20%,transparent);box-shadow:inset 3px 0 0 var(--acc);font-weight:600}
+.sugo .at{width:1.5rem;height:1.5rem;flex:none}
+.sugo-szoveg{position:relative;overflow:auto;overscroll-behavior:contain;padding:0 2rem 3rem;overflow-wrap:break-word;scrollbar-gutter:stable;line-height:1.6}
+.sugo-szoveg:focus,.sugo-szoveg h3:focus{outline:0}.sugo-szoveg h3:focus-visible{outline:0}
+.sugo-szoveg>p{margin:1rem 0 0}
+.sugo [hidden]{display:none!important}
+.sugo article{max-width:46rem;padding:1.4rem 0 1.2rem;border-bottom:1px solid var(--line)}.sugo article:last-of-type{border:0}
+.sugo article h3{display:flex;align-items:center;gap:.6rem;margin:0 0 .7rem;font-size:1.35rem;line-height:1.25}.sugo article h3 .at{width:1.9rem;height:1.9rem}
+.sugo article h3 .btn{margin-left:auto;font-size:.9rem;font-weight:500;font-stretch:normal}
+.sugo article h4{margin:1.3rem 0 .4rem;font-size:1.05rem;font-weight:700}
+.sugo article p{margin:.6rem 0}.sugo article :is(ul,ol):not(.sugo-oldalak){margin:.6rem 0;padding-left:1.5rem;list-style:disc}.sugo article ol:not(.sugo-oldalak){list-style:decimal}.sugo article li{margin:.35rem 0}.sugo article li::marker{color:var(--acc)}
+.sugo .lnk{display:inline;min-height:0;padding:0;font:inherit;text-align:left}
+.sugo-gomb{padding:.02em .38em;border:1px solid var(--line2);border-radius:.3em;background:var(--s2);font-size:.93em;font-weight:600;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.sugo kbd{padding:.02em .42em;border:1px solid var(--line2);border-bottom-width:3px;border-radius:.35em;background:var(--tile);font:inherit;font-size:.9em;white-space:nowrap}
+.sugo code{font-family:Consolas,ui-monospace,monospace;font-size:.93em;color:var(--acc)}
+.sugo-tabla{overflow-x:auto}.sugo table{width:100%;margin:.8rem 0;border-collapse:collapse}
+.sugo :is(th,td){padding:.5rem .7rem;border:1px solid var(--line);text-align:left;vertical-align:top;line-height:1.5}.sugo th{background:var(--s2);font-weight:600}.sugo tbody th{white-space:nowrap}
+.sugo-jegyzet{padding:.65rem .95rem;border-left:3px solid var(--acc);border-radius:0 var(--rb,.5rem) var(--rb,.5rem) 0;background:color-mix(in srgb,var(--acc) 9%,transparent)}
+.sugo-jegyzet.figyelj{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 13%,transparent)}
+.sugo article .sugo-oldalak{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.5rem;margin:1rem 0;padding:0;list-style:none}.sugo .sugo-oldalak li{margin:0}
+.sugo-oldalak button{display:flex;align-items:center;gap:.75rem;width:100%;height:100%;padding:.55rem .8rem;border:1px solid var(--line);border-radius:var(--rb,.5rem);background:var(--tile);color:var(--ink);font:inherit;line-height:1.35;text-align:left;cursor:pointer}
+.sugo-oldalak button:hover{background:var(--hov);border-color:var(--acc)}.sugo-oldalak .at{width:1.9rem;height:1.9rem}.sugo-oldalak span>:is(b,span){display:block}.sugo-oldalak .sub{font-size:.88rem}
+.sugo-valasztek{display:flex;flex-wrap:wrap;gap:.15rem .9rem}.sugo-valasztek .most{font-weight:700;color:var(--acc)}.sugo-valasztek .most::before{content:'✓ ' / ''}
+.sugo-rejtett{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sugo details{border-top:1px solid var(--line);padding:.6rem 0}.sugo summary{cursor:pointer;font-weight:600}.sugo details p{margin:.5rem 0 .2rem 1.1rem}
+::highlight(sugo){background:var(--acc);color:var(--onacc)}
+#sugo-lap{display:none}
+@media (max-width:52rem){
+ .sugo-test{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.sugo-tartalom{display:none}.sugo-test>select{display:block;width:auto;margin:.6rem 1rem}.sugo-szoveg{padding:0 1rem 2rem}.sugo-fej{padding:.7rem 1rem}
+}
+.sugo-fej .sugo-nyelv{width:auto;max-width:100%}
+@media (max-width:38rem){
+ .sugo article h3{flex-wrap:wrap}
+ .sugo-szoveg{overflow-wrap:anywhere}
+ .sugo article .sugo-oldalak{grid-template-columns:minmax(0,1fr)}
+ .sugo-fej{gap:.4rem;padding:.55rem .7rem;max-height:46dvh;overflow:auto}
+ .sugo-fej h2{font-size:1.2rem;margin-right:auto}
+ .sugo-fej input{flex-basis:100%;min-width:0;max-width:none}
+ .sugo-fej .acts{width:100%;justify-content:space-between;flex-wrap:wrap}
+ .sugo-fej .btn,.sugo-fej select,.sugo-fej input{font-size:.9rem;min-height:2.2rem;padding:.32rem .5rem}
+ .sugo-test>select{min-width:0;max-width:calc(100% - 2rem)}
+}
+/* Nyomtatásban csak a súgó marad, fekete-fehér papírra. */
+@media print{
+ html.sugo-nyomtat,html.sugo-nyomtat body{height:auto!important;overflow:visible!important;background:#fff!important;color:#111!important;font-size:11pt!important;font-family:"Segoe UI",Arial,sans-serif}
+ html.sugo-nyomtat body::before,html.sugo-nyomtat body::after,html.sugo-nyomtat body>:not(#sugo-lap){display:none!important}
+ html.sugo-nyomtat #sugo-lap{display:block;line-height:1.5}
+ #sugo-lap article{padding:.6rem 0 .8rem;border-bottom:1px solid #bbb}#sugo-lap :is(h3,h4,summary){break-after:avoid}#sugo-lap :is(li,tr,.sugo-jegyzet,details){break-inside:avoid}
+ #sugo-lap :is(h1,h3,h4,b,span,p,li,summary,code,kbd,td,th){color:#111!important}#sugo-lap h3{font-size:15pt;margin:.4rem 0}#sugo-lap h4{font-size:12pt;margin:.8rem 0 .2rem}
+ #sugo-lap .sugo-valasztek{display:block}#sugo-lap .sugo-valasztek>span{margin-right:.9em}#sugo-lap :is(td,th,li,p){overflow-wrap:normal;word-break:normal;hyphens:none}#sugo-lap tbody th{white-space:nowrap}#sugo-lap table{width:100%;border-collapse:collapse;margin:.6rem 0}#sugo-lap :is(td,th){border:1px solid #999;padding:.3rem .5rem;text-align:left;vertical-align:top}
+ #sugo-lap .sugo-jegyzet{border:0;border-left:3px solid #555;background:none;padding:.3rem .8rem}#sugo-lap h3 .btn,#sugo-lap .at,#sugo-lap .sugo-rejtett{display:none}
+ #sugo-lap button{border:0;background:none;padding:0;font:inherit;color:#111;text-align:left}#sugo-lap .sugo-gomb{border:1px solid #888;background:none;padding:0 .3em}#sugo-lap kbd{border:1px solid #888;padding:0 .3em}
+ #sugo-lap .sugo-oldalak{padding:0;list-style:none}#sugo-lap .sugo-oldalak .sub::before{content:' – '}#sugo-lap details>summary{list-style:none;font-weight:700}
+ #sugo-lap ul:not(.sugo-oldalak){list-style:disc;padding-left:1.4rem}#sugo-lap ol{list-style:decimal;padding-left:1.4rem}
+}
