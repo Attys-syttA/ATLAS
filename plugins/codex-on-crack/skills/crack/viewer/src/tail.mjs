@@ -67,7 +67,7 @@ export class Tail {
    this.beginLine();
  }
  async poll(){
-  let handle;
+  let handle, source;
   try{
    const parent=path.dirname(this.file);
    try {
@@ -79,8 +79,15 @@ export class Tail {
    const entry=await fs.lstat(this.file,{bigint:true});
    if(!entry.isFile()||entry.isSymbolicLink())throw Error('Not a regular source file');
    handle=await fs.open(this.file,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
-   const st=await handle.stat({bigint:true});
+   let st=await handle.stat({bigint:true});
    if(!st.isFile()||st.dev!==entry.dev||st.ino!==entry.ino||realpathSync.native(parent)!==parent)throw Error('Source path changed');
+   if (this.openDecoded) {
+     source = handle;
+     handle = this.openDecoded(st);
+     if (this.revision !== handle.revision) this.reset();
+     this.revision = handle.revision;
+     st = handle.stat();
+   }
    await this.authorize?.(handle,st,entry,this.offset);
    const size=Number(st.size);
    if(!Number.isSafeInteger(size))throw Error('Invalid source size');
@@ -103,6 +110,6 @@ export class Tail {
    if (this.checkpoint && this.status === 'Watching' && !this.normalized && !this.details) {
      try { await this.checkpoint.save(this, handle, st); } catch { /* a cache failure cannot hide a valid log */ }
    }
-  }catch(error){this.status='Unavailable';this.error=error.code??'source_changed'}finally{await handle?.close()}
+  }catch(error){this.status='Unavailable';this.error=error.code??'source_changed'}finally{await (source ?? handle)?.close()}
  }
 }

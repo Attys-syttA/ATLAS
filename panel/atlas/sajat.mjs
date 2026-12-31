@@ -130,7 +130,7 @@ if (import.meta.main) {
       const response = await fetch(web.origin + '/api/state', { headers: { Authorization: 'Bearer ' + web.token } });
       if (!response.ok || (await response.json()).projects[0].id !== 'selected') throw Error('Check failed');
       console.log('ATLAS · workspace OK');
-    } else interact(web, 'ATLAS 2.2.13 · Saját mappa / My workspace', headless);
+    } else interact(web, 'ATLAS 2.2.29 · Saját mappa / My workspace', headless);
   } catch (error) {
     console.error(error instanceof InputError ? error.message : 'A próba nem indítható. Ellenőrizd a hozzáférést. / Could not start the preview. Check access.');
     process.exitCode = 1;

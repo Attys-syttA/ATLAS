@@ -6,7 +6,7 @@ export const agents = ['Codex', 'Claude', 'Antigravity'];
 export const names = { launch: tr('Indítás'), home: tr('Áttekintés'), work: tr('Munkák'), posta: tr('Postaláda'), chat: tr('Csevegés'), local: tr('Helyi munka'), decision: tr('Jóváhagyások'), gauge: tr('Fogyasztás'), agents: tr('Ügynökök'), rights: tr('Jogosultságok'), log: tr('Eseménynapló') };
 const states = {
   timeout: tr('Lejárt a válaszidő'),
-  idle: tr('Üresjárat'), observed: tr('Csatlakoztatva'), unavailable: tr('Nem elérhető'), unreadable: tr('Nem olvasható'),
+  waiting: tr('Válaszra vár'), idle: tr('Üresjárat'), observed: tr('Csatlakoztatva'), unavailable: tr('Nem elérhető'), unreadable: tr('Nem olvasható'),
   failed: tr('Hiba'), ordered: tr('Elindítva, a vége nem ismert'), starting: tr('Indul'), completed: tr('Befejezve'), cancelled: tr('Megszakítva'),
   'running-observed': tr('Folyamatban'), running: tr('Folyamatban'), ready_for_review: tr('Döntésre vár'),
   awaiting_evidence: tr('Bizonyítékra vár'), changes_requested: tr('Javítást kértek'),
@@ -284,6 +284,11 @@ export function mailCard({ problem, waiting, handed }) {
     el('b', '', waiting.length ? tr('{n} levél vár rád', { n: waiting.length }) : tr('Most nincs teendőd')),
     waiting.slice(0, 2).map(l => sub(l.title)), handed > 0 && sub(handed + tr(' levélre még nem jött válasz.')), go('posta', tr('Postaláda megnyitása')));
 }
+export function headline({ runs, reviews }, state) {
+  const { stale } = state, waiting = state.decisions ?? [];
+  return runs.filter(r => active(r, stale)).length + (state.local?.stage === 'fut' ? 1 : 0) + tr(' aktív · ') + waiting.length + tr(' döntésre vár') +
+      (state.mail && !state.mail.problem ? ' · ' + tr('{n} levél vár rád', { n: state.mail.waiting.length }) : '');
+}
 export function render(view, data, state) {
   const { runs, reviews } = data;
   const { page, stale, agent, query } = state;
@@ -293,22 +298,19 @@ export function render(view, data, state) {
   const filtered = selected.filter(r => match(r.id, r.thread ?? r.claimed ?? '', r.label, r.task, r.phase, status(r, stale)));
   const extra = runs.some(r => r.agent === 'Ollama') ? ['Ollama'] : [];
   const cards = agents.map(a => card(a, data, stale));
-  const head = el('header', 'hh', title(page === 'home' ? tr('Ügynökök állapota') : names[page]),
-    el('p', '', runs.filter(r => active(r, stale)).length + (state.local?.stage === 'fut' ? 1 : 0) + tr(' aktív · ') + tr('{n} teendő', { n: waiting.length + (state.outside ?? 0) + (state.todo ?? []).reduce((n, item) => n + item.count, 0) }) +
-      (state.mail && !state.mail.problem ? ' · ' + tr('{n} levél vár rád', { n: state.mail.waiting.length }) : '')));
   const own = state.own ?? [], log = events(runs, own), models = new Set(runs.filter(r => r.agent === 'Ollama' && r.model).map(r => r.id));
   // The runs that Codex gave to a local model stand under the name of the model, together with its chat.
   const modelOf = new Map(runs.filter(r => models.has(r.id)).map(r => [r.id, r.model])), shown = log.map(e => modelOf.has(e.run) ? { ...e, source: modelOf.get(e.run) } : e);
   const others = [...new Set(shown.map(e => e.source))].filter(s => !agents.includes(s)).sort((a, b) => (a === tr('Te')) - (b === tr('Te')) || a.localeCompare(b, uiLocale));
   if (page === 'home') {
-    view.replaceChildren(home(data, state, head, waiting, filtered, extra));
+    view.replaceChildren(home(data, state, waiting, filtered, extra));
   } else if (page === 'decision') {
-    view.replaceChildren(head, section(reviews.length ? reviews.map(review) : sub(tr('Nincs ellenőrzés.'))));
+    view.replaceChildren(section(reviews.length ? reviews.map(review) : sub(tr('Nincs ellenőrzés.'))));
   } else if (page === 'gauge') {
     const sessions = runs.filter(r => r.agent === 'Codex');
-    view.replaceChildren(head, quota(), ...(sessions.length ? sessions.map(usage) : [section(sub(tr('Nincs munkamenet-összesítés.')))]));
-  } else if (page === 'agents') view.replaceChildren(...[head, ...cards, state.team].filter(Boolean));
-  else view.replaceChildren(head, section(filters(state, true, others), journal(shown.filter(e => (agent === tr('Mind') || e.source === agent || (agent === HELPERS && e.helper)) && match(e.type, e.run, e.name ?? '', e.source, e.text, eventText(e))))));
+    view.replaceChildren(quota(), ...(sessions.length ? sessions.map(usage) : [section(sub(tr('Nincs munkamenet-összesítés.')))]));
+  } else if (page === 'agents') view.replaceChildren(...[...cards, state.team].filter(Boolean));
+  else view.replaceChildren(section(filters(state, true, others), journal(shown.filter(e => (agent === tr('Mind') || e.source === agent || (agent === HELPERS && e.helper)) && match(e.type, e.run, e.name ?? '', e.source, e.text, eventText(e))))));
   return log;
 }
 
@@ -316,7 +318,7 @@ export function render(view, data, state) {
 // The demo server independently implements only its fixed sample responses.
 export function panelFetch(url, options) {
   if (globalThis.document?.documentElement?.hasAttribute('data-preview') && options.method === 'POST'
-    && !(document.documentElement.hasAttribute('data-registered') && (url === '/api/folder' || url === '/api/thread-filter' || /^\/api\/(chatgpt|openai|codex|szal)\//.test(url)))
+    && !(document.documentElement.hasAttribute('data-registered') && (url === '/api/folder' || url === '/api/desktop-status' || url === '/api/thread-filter' || /^\/api\/(chatgpt|openai|codex|szal)\//.test(url)))
       && !['/api/dontes/olvas', '/api/inditas/ellenoriz'].includes(url)) {
     return Promise.resolve(Response.json({ error: 'preview' }, { status: 403 }));
   }

@@ -1,3 +1,4 @@
+import { companionRuns } from './companions.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -129,10 +130,11 @@ function trackPlaces(find, near) {
   };
 }
 
-export function discovery(folder, env = process.env) {
+export function discovery(folder, env = process.env, companions = false) {
   const root = verified(folder);
   if (!root || root === path.parse(root).root) throw Error('folder');
   const pin = identity(root), observer = new SessionObserver(env);
+  let companionTime = 0, companionRows = [], companionFilter;
   let live = true, inventory, find, checkedAt = 0;
   function current() {
     try { return live && verified(root) === root && identity(root) === pin; }
@@ -191,9 +193,20 @@ export function discovery(folder, env = process.env) {
       }
       return result;
     });
+    if (companions) {
+      if (refresh || companionFilter !== filter || Date.now()-companionTime >= 10000) {
+        companionRows = companionRuns(root,list,env,filter,verified,id);
+        companionTime = Date.now();
+        companionFilter = filter;
+      }
+      if (!current()) throw Error('revoked');
+      const visible = companionRows.filter(run => run.repos.every(r => list.some(p =>
+        p.name === r.name && verified(p.dir,root) === p.dir)));
+      if (visible.length) projects.push({id:id('observers:'+root),label:path.basename(root),runs:visible,reviews:[]});
+    }
     return { projects, reports: [], repos: list.map(({ name, branch }) => ({ name, branch })),
       limited: limited || !!coverage.reason || !!coverage.skipped || !!ambiguous.size || readable.length !== sessions.length,
-      folder: path.basename(root) };
+      folder: path.basename(root), companions };
   }
   return { snapshot, close() { live = false; observer.tails.clear(); } };
 }

@@ -88,7 +88,7 @@ export function launchPage({ token, visible, changed = () => {} }) {
       el('p', 'sub', tr('Ez a folyamatokat mutatja. Azt, hogy a Serena vagy a Filesystem kapcsolata él-e, csak maga a Codex tudja kipróbálni. A panel nem állít le semmit: a második példányt a Codex kezeli, és leállítás után újat indíthat helyette.')));
   }
   function draw() {
-    if (!data) { view.replaceChildren(el('header', 'hh', el('h2', '', tr('Indítás'))), el('p', problem ? 'note bad' : 'sub', problem ? problems[problem] ?? tr('Váratlan hiba történt.') : tr('Betöltés…'))); return; }
+    if (!data) { view.replaceChildren(el('p', problem ? 'note bad' : 'sub', problem ? problems[problem] ?? tr('Váratlan hiba történt.') : tr('Betöltés…'))); return; }
     const focus = view.contains(document.activeElement) ? document.activeElement.id : '', items = rows.map(r => r[0]).filter(k => chosen.has(k));
     const list = [...data.profiles].sort((a, b) => (order.indexOf(a.id) + 1 || 9) - (order.indexOf(b.id) + 1 || 9)), now = list.find(p => same(p.items, items));
     const seg = el('div', 'seg', list.map(p => { const b = button(labels[p.id] ?? p.label, () => { chosen = new Set(p.items); draw(); view.querySelector('#prof-' + p.id)?.focus({ preventScroll: true }); }, ''); b.id = 'prof-' + p.id; b.setAttribute('aria-pressed', p === now); b.disabled = running() || busy; return b; }));
@@ -102,7 +102,7 @@ export function launchPage({ token, visible, changed = () => {} }) {
     const bad = attention().length;
     const sum = data.run?.ended ? el('p', 'note ' + (bad ? 'bad' : 'jo'), bad ? tr('Az indítás befejeződött, de ') + bad + tr(' sort nézz meg lent.') : data.run.halt ? tr('Az indítást megállítottad. Ami már elindult, az fut tovább.') : tr('Minden rendben, amit kijelöltél.')) : null;
     sum?.setAttribute('role', 'status');
-    view.replaceChildren(el('header', 'hh', el('h2', '', tr('Indítás')), el('p', '', tr('Indítani csak te tudsz innen, az ügynökök nem.'))),
+    view.replaceChildren(el('p', 'sub', tr('Indítani csak te tudsz innen, az ügynökök nem.')),
       ...[!data.ready && el('p', 'note bad', problems.windows_only), !data.launcher && el('p', 'note bad', tr('A beállított indító nem található.')), problem && Object.assign(el('p', 'note bad', problems[problem] ?? tr('Váratlan hiba történt.')), { role: 'alert' })].filter(Boolean),
       el('section', 'pane kis', list.length > 0 && seg, el('div', 'foot', el('label', 'mezo', el('span', 'sub', tr('Melyik mappával nyíljon a VS Code?')), where), el('div', 'acts', halt, go)), sum),
       el('section', 'pane kis', el('div', 'top', el('span', 'sub', data.seen ? tr('A „Működik?” oszlop ekkor készült: ') + clock(data.seen.at) + tr('. Magától nem frissül.') : tr('Még nem néztem meg, mi fut.')), look), el('ul', 'ind-lista', rows.map(row)),

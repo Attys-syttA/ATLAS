@@ -478,7 +478,7 @@ A fekete ablakban ((o)), majd ((Enter)). Ha az új lap is a régi, állítsd le 
 
 ## Újdonságok {#ujdonsagok}
 
-A 2.2.13-ban a Szűrő gombbal módosíthatod a 168 órás időablakot és a 24 főszálas korlátot. Az oldalsáv jelzése a lap megnyitásakor eltűnik. Az Áttekintésen a színes szegély az ügy elintézéséig megmarad. A gombokhoz rövid magyarázatot kapsz, ha rájuk viszed az egeret vagy a Tab billentyűvel rájuk lépsz. A Munkamappa gombbal csak olvasásra engedélyezheted a felderítést. A regisztrált profil megnyitása külön választható.
+A 2.2.29-ban a Szűrő gombbal módosíthatod a 168 órás időablakot és a 24 főszálas korlátot. Az oldalsáv jelzése a lap megnyitásakor eltűnik. Az Áttekintésen a színes szegély az ügy elintézéséig megmarad. A gombokhoz rövid magyarázatot kapsz, ha rájuk viszed az egeret vagy a Tab billentyűvel rájuk lépsz. A Munkamappa gombbal csak olvasásra engedélyezheted a felderítést. A regisztrált profil megnyitása külön választható.
 
 A 2.2.12-ben az Indítás és a Jóváhagyások a panelen belül érhetők el. A kiválasztott repó és beszélgetés megmarad.
 

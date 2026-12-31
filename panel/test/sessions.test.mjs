@@ -201,3 +201,23 @@ test('one folder named with E: and e: stays one workspace and keeps its register
   assert.equal(registeredWorkspace([lower], 'E:\\work2', windows), undefined);
   assert.equal(registeredWorkspace([{ id: 'a', root: '/work' }], '/Work', { real: (root) => root, key: (root) => root }), undefined);
 });
+
+test('compressed sessions show only matched native response status and do not replay', async t => {
+  const { zstdCompressSync } = await import('node:zlib');
+  const f = setup(t);
+  const output = JSON.stringify({ answers: { choice: { answers: ['SECRET'] } } });
+  const log = fs.readFileSync(f.file, 'utf8') +
+    row('response_item', { type:'function_call', name:'request_user_input', call_id:'q1' }, 1) +
+    row('response_item', { type:'function_call_output', call_id:'other', output }, 2) +
+    row('response_item', { type:'function_call_output', call_id:'q1', output }, 3);
+  f.file += '.zst';
+  fs.writeFileSync(f.file, zstdCompressSync(log));
+  connectSession({...f, details:true, label:'Archive'});
+  const c = new PanelController({config:loadPanelConfig(f.configPath),doctor:()=>({})});
+  t.after(() => c.close());
+  for (let n=0; n<2; n++) {
+    const {runs} = await c.snapshot();
+    assert.equal(runs[0].activity.filter(e=>e.text === 'Native question answered').length,1);
+    assert.ok(!JSON.stringify(runs).includes('SECRET'));
+  }
+});

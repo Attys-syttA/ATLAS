@@ -15,7 +15,7 @@ const MAX_VIEWS = 8;
 const SNAPSHOT_MS = 10 * 60 * 1000;
 const ACTIVITY_MS = 15 * 60 * 1000;
 const UUID = '[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}';
-const ROLLOUT = new RegExp('^rollout-(\\d{4}-\\d{2}-\\d{2})T\\d{2}-\\d{2}-\\d{2}-(' + UUID + ')\\.jsonl$', 'i');
+const ROLLOUT = new RegExp('^rollout-(\\d{4}-\\d{2}-\\d{2})T\\d{2}-\\d{2}-\\d{2}-(' + UUID + ')\\.jsonl(?:\\.zst)?$', 'i');
 const KEY = /^[0-9a-f]{32}$/;
 const DAY_MS = 86_400_000;
 const digest = (data) => crypto.createHash('sha256').update(data).digest('hex');

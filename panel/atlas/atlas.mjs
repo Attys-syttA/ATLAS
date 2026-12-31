@@ -1,3 +1,4 @@
+import { desktopStatus } from './companions.mjs';
 import os from 'node:os';
 import { historyCache } from '../src/history-cache.mjs';
 import path from 'node:path';
@@ -40,10 +41,13 @@ export async function registered(configPath, { env = process.env, openai = null,
   }
   async function change(req, send) {
     try {
-      const doc = await body(req, ['folder', 'manual']);
+      const doc = await body(req, ['folder', 'manual', 'companions']);
+      const companions = doc.companions === true;
+      if ('companions' in doc && (typeof doc.companions !== 'boolean' || typeof doc.folder !== 'string')) throw Error();
+      delete doc.companions;
       if (Object.keys(doc).length !== 1 || !(doc.manual === true || doc.folder === null ||
         (typeof doc.folder === 'string' && doc.folder.length > 0 && doc.folder.length <= 4096))) throw Error();
-      const next = doc.folder ? discovery(doc.folder, env) : null;
+      const next = doc.folder ? discovery(doc.folder, env, companions) : null;
       if (doc.manual) openManual();
       folder?.close();
       folder = next;
@@ -53,7 +57,7 @@ export async function registered(configPath, { env = process.env, openai = null,
       send(200);
     } catch { send(400); }
   }
-  let pending;
+  let pending, desktop;
   async function snapshot(refresh) {
     if (folder) return folder.snapshot(refresh, filter.value);
     if (!manual) return { projects: [], reports: [], repos: [] };
@@ -78,6 +82,11 @@ export async function registered(configPath, { env = process.env, openai = null,
         await filter.handle(req, send, body);
         if (before !== filter.value) { revision++; pending = null; }
         return;
+      }
+      if (key === 'POST /api/desktop-status') {
+        try { await body(req, []); } catch { return send(400); }
+        desktop ??= desktopStatus().finally(() => { desktop = null; });
+        return send(200, JSON.stringify({ status: await desktop }));
       }
       if (key === 'POST /api/folder') return change(req, send);
       if (chatPath(req.url)) {
@@ -142,7 +151,7 @@ if (import.meta.main) {
         if (!response.ok || !Array.isArray((await response.json()).projects)) throw Error('Check failed');
         console.log('ATLAS · OK');
       } finally { await web.close(); }
-    } else interact(web, 'ATLAS 2.2.13 · Vezérlőpult / Control Panel', values.headless);
+    } else interact(web, 'ATLAS 2.2.29 · Vezérlőpult / Control Panel', values.headless);
   } catch {
     console.error('Ellenőrizd a panel beállításait. / Check the panel configuration. For API mode check the local budget and key.');
     process.exitCode = 1;

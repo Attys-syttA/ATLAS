@@ -111,6 +111,19 @@ test('release profiles isolate controls, user files and mail', async t => {
   assert.deepEqual(fs.readdirSync(dir), ['example.md']);
 });
 
+test('the public header keeps the edition, appearance and help together outside the scroll area', () => {
+  const html = fs.readFileSync(new URL('../atlas/index.html', import.meta.url), 'utf8');
+  const corner = html.slice(html.indexOf('<div class="corner">'), html.indexOf('<header id="pagebar">'));
+  assert.match(corner, /<span id="edition">Control Panel<\/span>/);
+  assert.doesNotMatch(corner, /Private/);
+  for (const id of ['look', 'help', 'pageTitle', 'pageSum', 'pagebar', 'connection']) {
+    assert.equal(html.split('id="' + id + '"').length, 2, id);
+  }
+  assert.match(corner, /id="look"/);
+  assert.match(corner, /id="help"[^>]+aria-keyshortcuts="F1"/);
+  assert.ok(html.indexOf('id="pagebar"') < html.indexOf('id="scroll"'));
+});
+
 test('both help files and all browser assets ship with the core version and icon', () => {
   const read = file => fs.readFileSync(new URL('../atlas/' + file, import.meta.url), 'utf8');
   const headings = file => [...read(file).matchAll(/^## .+?\{#([\w-]+)\}/gm)].map(m => m[1]);
@@ -368,4 +381,39 @@ test('button hints explain actions and chapters in three or four words', () => {
       check(chapter.title, chapterHints[chapter.id][index]);
     }
   }
+});
+
+test('optional local observers respect grants, revocation and filtering without exposing conversations', async t => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const { pathToFileURL } = await import('node:url');
+  const { discovery } = await import('../atlas/discovery.mjs');
+  const { whole, within } = await import('../atlas/valaszto.mjs');
+  const home=folder(t), root=path.join(home,'allowed'), repo=path.join(root,'demo');
+  const env={HOME:home,USERPROFILE:home,CODEX_HOME:path.join(home,'codex'),CLAUDE_CONFIG_DIR:path.join(home,'.claude')};
+  const claude=path.join(env.CLAUDE_CONFIG_DIR,'projects',repo.replace(/[^a-z0-9]/gi,'-'));
+  const ag=path.join(home,'.gemini','antigravity');
+  for (const dir of [path.join(repo,'.git'),claude,ag,env.CODEX_HOME]) fs.mkdirSync(dir,{recursive:true});
+  const uuid=n=>'10000000-2222-4333-8444-00000000000'+n;
+  const now=new Date().toISOString();
+  for (const n of [1,2,3,4]) {
+    const row={sessionId:uuid(n),cwd:n===2?home:repo,entrypoint:'claude-vscode',isSidechain:n===3,
+      timestamp:now,type:'user',message:{content:'SECRET'}};
+    fs.writeFileSync(path.join(claude,uuid(n)+'.jsonl'),JSON.stringify(row)+(n===4?'':'\n'));
+  }
+  const db=new DatabaseSync(path.join(ag,'conversation_summaries.db'));
+  db.exec('CREATE TABLE conversation_summaries(conversation_id TEXT, last_modified_time TEXT, status TEXT, workspace_uris TEXT, parent_conversation_id TEXT,nesting_depth INTEGER, non_top_level INTEGER,title TEXT)');
+  const add=db.prepare('INSERT INTO conversation_summaries VALUES (?,?,?,?,?,0,0,?)');
+  for (const n of [5,6,7,8]) add.run(uuid(n),now,'RUNNING',JSON.stringify((n===6?[home]:n===7?[repo,home]:[repo]).map(x=>pathToFileURL(x).href)),n===8?uuid(5):'','SECRET');
+  db.close();
+  const off=discovery(root,env), on=discovery(root,env,true);
+  t.after(()=>{off.close();on.close();});
+  assert.equal(whole((await off.snapshot()).projects).runs.length,0);
+  const data=await on.snapshot(), all=whole(data.projects);
+  assert.deepEqual(all.runs.map(r=>r.agent).sort(),['Antigravity','Claude']);
+  assert.equal(within(all,'repo:demo').runs.length,2);
+  assert.equal(within(all,'repo:other').runs.length,0);
+  assert.equal(within(all,'repo:demo','unrelated').runs.length,0);
+  for(const text of ['SECRET',home,uuid(1),uuid(5)]) assert.ok(!JSON.stringify(data).includes(text));
+  on.close();
+  await assert.rejects(on.snapshot(),/revoked/);
 });

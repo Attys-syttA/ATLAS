@@ -27,7 +27,7 @@ const belongs = (r, key) => key === '' || (key === 'nincs' ? !r.place && Array.i
 // wherever it may belong, because its card says that it is not sure.
 export function within(all, key, session = '') {
   if (!key && !session) return all;
-  const ids = new Set(all.runs.filter(r => codex(r) && belongs(r, key) && (!session || r.id === session)).map(r => r.id));
+  const ids = new Set(all.runs.filter(r => (codex(r) || (!session && r.standalone)) && belongs(r, key) && (!session || r.id === session)).map(r => r.id));
   for (let n = -1; n !== ids.size;) {
     n = ids.size;
     for (const r of all.runs) if (ids.has(r.parent) || (r.loose && r.maybe && (!r.maybe.length || r.maybe.some(id => ids.has(id))))) ids.add(r.id);

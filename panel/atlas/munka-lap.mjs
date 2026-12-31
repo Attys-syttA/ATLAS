@@ -161,13 +161,13 @@ async function screenshotPreview(file, limit) {
 }
 
 export function decisionPage({ token, refresh }) {
-  const title = el('h2', '', tr('Jóváhagyások')), older = el('div', 'runs'), card = el('section', 'runs dontes'),
+  const older = el('div', 'runs'), card = el('section', 'runs dontes'),
     select = el('select', ''), picker = el('label', 'stack', tr('Kérdések és jelentések'), select),
     body = el('div', 'dontes-tartalom'), notice = el('p', 'sub');
   notice.setAttribute('role', 'status');
   const recipient = el('div', 'javaslat');
   card.append(recipient, picker, notice, body);
-  const view = el('div', 'chat', el('header', 'top', el('div', 'hh', title)), card, older);
+  const view = el('div', 'chat', card, older);
   const drafts = new Map(), questionDrafts = new Map();
   let selected, follow, rows = [], scope, offline, busy = false, generation = 0, lastReviews, lastOptions, locked = false, emptyMessage;
   const id = r => r.thread + '/' + r.revision;

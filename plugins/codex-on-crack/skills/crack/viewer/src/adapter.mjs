@@ -87,7 +87,16 @@ export class Adapter {
       return;
     }
     if(['function_call_output','custom_tool_call_output'].includes(p.type)&&this.calls.has(callKey(p.call_id))){
-      const call=this.calls.get(callKey(p.call_id));this.calls.delete(callKey(p.call_id));if(!this.completed.has(callKey(p.call_id))){this.completed.add(callKey(p.call_id));this.emit('tool.finished',{text:`${clean(call.name)||'Tool'} finished`},at);}if(call.name!=='spawn_agent')return;const out=json(p.output);const id=out?.agent_id||out?.agentId||(typeof out?.task_name==='string'?`task:${out.task_name}`:null);
+      const call=this.calls.get(callKey(p.call_id));this.calls.delete(callKey(p.call_id));if(!this.completed.has(callKey(p.call_id))){this.completed.add(callKey(p.call_id));
+        // A matched native response is status only. Never copy the answer or grant a permission.
+        const answers = call.name === 'request_user_input' && typeof p.call_id === 'string' &&
+          p.call_id.length > 0 && p.type === 'function_call_output' && json(p.output)?.answers;
+        const replied = answers && typeof answers === 'object' && !Array.isArray(answers) &&
+          Object.keys(answers).length === 1 && Object.values(answers).every(a =>
+            Array.isArray(a?.answers) && a.answers.length === 1 &&
+            typeof a.answers[0] === 'string' && a.answers[0].trim().length > 0);
+        this.emit('tool.finished',{text: replied ? 'Native question answered' : `${clean(call.name)||'Tool'} finished`},at);
+      }if(call.name!=='spawn_agent')return;const out=json(p.output);const id=out?.agent_id||out?.agentId||(typeof out?.task_name==='string'?`task:${out.task_name}`:null);
       if(typeof id==='string')this.emit('agent.created',{title:this.details?clean(call.args.task_name)||'Worker':'Worker',...(this.details?{assignment:clean(call.args.message,true)}:{})},at,id,this.id);
       return;
     }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.29
+
+- Optionally show Claude in VS Code and Antigravity activity for the selected folder. Check the VS Code window and DevTools MCP process separately on Windows.
+
+- Keep navigation and project context visible on wide screens.
+- Read compressed Codex sessions and distinguish cancelled tasks from timeouts.
+
 ## 2.2.13
 
 - Sidebar badges mark unseen items. Overview cards stay highlighted until the item is resolved.

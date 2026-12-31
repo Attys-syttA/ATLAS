@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { zstdDecompressSync } from 'node:zlib';
+import { Readable } from 'node:stream';
 import { readVerifiedSync } from './paths.mjs';
 
 const SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
@@ -69,7 +71,7 @@ function canonicalParent(file) {
 
 export function sourcePath(value) {
   if (typeof value !== 'string' || value.includes('\0') || !path.isAbsolute(value)
-    || !value.endsWith('.jsonl') || value !== path.normalize(value)) {
+    || !(value.endsWith('.jsonl') || isPackedLog(value)) || value !== path.normalize(value)) {
     throw sourceError('source_path', 'Session source must be a canonical absolute JSONL path.');
   }
   canonicalParent(value);
@@ -143,6 +145,112 @@ export function readSessionHeader(header, stat, workspace, pinnedId) {
   return { id, fileIdentity: fileIdentity(stat), role: sessionRole(meta.source) };
 }
 
+export const isPackedLog = file => file.endsWith('.jsonl.zst');
+
+// Keep decoded bytes only in memory. Header and size survive eviction so
+// polling an idle thread does not decompress its entire history again.
+const packedLogs = new Map();
+const decoded = new Map();
+const MiB = 1024 * 1024;
+let retained = 0;
+
+export function logRevision(stat) {
+  return [fileIdentity(stat), stat.size, stat.mtimeNs, stat.ctimeNs].join(':');
+}
+
+function decodedBytes(file, revision) {
+  const cached = decoded.get(revision);
+  if (cached) {
+    decoded.delete(revision);
+    decoded.set(revision, cached);
+    return cached;
+  }
+  const before = locate(file);
+  if (!before || logRevision(before) !== revision) throw sourceError('source_replaced', 'Archive changed');
+  const input = fs.openSync(file, READ_FLAGS);
+  try {
+    const current = fs.fstatSync(input, { bigint: true });
+    verifySessionPathIdentity(file, current, before);
+    if (logRevision(current) !== revision || current.size > 128n * 1024n * 1024n) throw Error('Invalid archive size or revision');
+    const compressed = Buffer.alloc(Number(current.size));
+    let offset = 0;
+    while (offset < compressed.length) {
+      const count = fs.readSync(input, compressed, offset, compressed.length - offset, offset);
+      if (!count) throw Error('Incomplete archive');
+      offset += count;
+    }
+    const data = zstdDecompressSync(compressed, { maxOutputLength: 256 * MiB });
+    const after = fs.fstatSync(input, { bigint: true });
+    verifySessionPathIdentity(file, after, before);
+    if (logRevision(after) !== revision) throw sourceError('source_replaced', 'Archive changed');
+    while (retained + data.length > 256 * MiB && decoded.size) {
+      const first = decoded.keys().next().value;
+      retained -= decoded.get(first).length;
+      decoded.delete(first);
+    }
+    decoded.set(revision, data);
+    retained += data.length;
+    return data;
+  } finally { fs.closeSync(input); }
+}
+
+function packedLog(file, stat) {
+  const revision = logRevision(stat);
+  const old = packedLogs.get(file);
+  if (old?.revision === revision) return old;
+  const bytes = () => decodedBytes(file, revision);
+  const data = bytes();
+  const end = data.indexOf(10);
+  const headerLength = end < 0 ? data.length : end + 1;
+  const header = Buffer.from(data.subarray(0, Math.min(MAX_HEADER_BYTES, headerLength)));
+  const entry = { revision, size: data.length, header, bytes };
+  if (packedLogs.size >= 128) packedLogs.delete(packedLogs.keys().next().value);
+  packedLogs.set(file, entry);
+  return entry;
+}
+
+function archive(file) {
+  sourcePath(file);
+  const stat = locate(file);
+  if (!stat) throw sourceError('ENOENT', 'Missing archive');
+  return packedLog(file, stat);
+}
+
+export function logSize(file) {
+  return isPackedLog(file) ? archive(file).size : fs.statSync(file).size;
+}
+
+export function logStream(file, options) {
+  if (!isPackedLog(file)) return fs.createReadStream(file, options);
+  const data = archive(file).bytes();
+  const end = options.end === undefined ? data.length : Math.min(data.length, options.end + 1);
+  function* chunks() {
+    const step = options.highWaterMark ?? 65536;
+    for (let i = options.start ?? 0; i < end; i += step) yield data.subarray(i, Math.min(i + step, end));
+  }
+  const stream = Readable.from(chunks(), { objectMode: false });
+  return options.encoding ? stream.setEncoding(options.encoding) : stream;
+}
+
+export function logHandle(file, stat) {
+  const entry = stat ? packedLog(file, stat) : archive(file);
+  return {
+    revision: entry.revision,
+    header: entry.header,
+    read(buffer, offset, length, position) {
+      const data = entry.bytes();
+      return { bytesRead: data.copy(buffer, offset, position, position + length) };
+    },
+    stat() {
+      const current = locate(file);
+      if (!current || logRevision(current) !== entry.revision) throw Error('Archive changed');
+      current.size = BigInt(entry.size);
+      return current;
+    },
+    close() {}
+  };
+}
+
 function openMetadata(file, limit, pinnedId, allowMissing = false) {
   sourcePath(file);
   const before = locate(file);
@@ -154,6 +262,12 @@ function openMetadata(file, limit, pinnedId, allowMissing = false) {
   try {
     const stat = fs.fstatSync(fd, { bigint: true });
     verifySessionPathIdentity(file, stat, before);
+    if (isPackedLog(file)) {
+      const entry = packedLog(file, stat);
+      const header = entry.header.subarray(0, limit);
+      const { id, meta } = parseHeader(header, entry.size < limit, pinnedId);
+      return { fd, before, header, bytesRead: header.length, id, meta, stat, fileIdentity: fileIdentity(stat) };
+    }
     const length = Math.min(Number(stat.size), limit);
     const buffer = Buffer.alloc(length);
     let offset = 0;
@@ -180,7 +294,9 @@ export function inspectSession(file, workspace, pinnedId = null) {
   const opened = openMetadata(file, MAX_HEADER_BYTES, pinnedId, true);
   if (!opened) return null;
   try {
-    return readSessionHeader(opened.header, opened.stat, workspace, pinnedId);
+    const identity = readSessionHeader(opened.header, opened.stat, workspace, pinnedId);
+    if (isPackedLog(file)) identity.revision = logRevision(opened.stat);
+    return identity;
   } finally { fs.closeSync(opened.fd); }
 }
 
@@ -200,6 +316,10 @@ export function openCatalogSession(file, pinnedId, limit = CATALOG_HEADER_BYTES)
     assertCurrent() {
       const stat = fs.fstatSync(source.fd, { bigint: true });
       verifySessionPathIdentity(file, stat, source.before);
+      if (isPackedLog(file)) {
+        if (logRevision(stat) !== logRevision(source.stat)) throw sourceError('source_replaced', 'Archive changed');
+        return;
+      }
       const current = Buffer.alloc(source.header.length);
       if (fs.readSync(source.fd, current, 0, current.length, 0) !== current.length || !current.equals(source.header)) {
         throw sourceError('source_replaced', 'Session metadata changed after selection.');
@@ -231,7 +351,7 @@ export function sessionForThread(thread, { env = process.env } = {}) {
       if (remaining > 0) {
         const pattern = remaining === 3 ? /^\d{4}$/ : /^\d{2}$/;
         if (entry.isDirectory() && pattern.test(entry.name)) collect(path.join(dir, entry.name), remaining - 1);
-      } else if (entry.name.startsWith('rollout-') && entry.name.toLowerCase().endsWith(suffix)) {
+      } else if (entry.name.startsWith('rollout-') && (entry.name.toLowerCase().endsWith(suffix) || entry.name.toLowerCase().endsWith(suffix + '.zst'))) {
         matches.push(path.join(dir, entry.name));
       }
     }

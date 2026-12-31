@@ -238,7 +238,7 @@ async function exchange(prompt, { cwd, timeoutMs, executable, args, review, sign
   let preflight = !!review;
   let rejectFailure;
   const failure = new Promise((_, reject) => { rejectFailure = reject; });
-  const fail = (message) => rejectFailure(new Error(message));
+  const fail = (message, code) => rejectFailure(Object.assign(new Error(message), { code }));
   const abort = () => fail('Antigravity review was cancelled.');
   signal?.addEventListener('abort', abort, { once: true });
   const send = (message) => child.stdin.write(JSON.stringify({ jsonrpc: '2.0', ...message }) + '\n');
@@ -247,7 +247,7 @@ async function exchange(prompt, { cwd, timeoutMs, executable, args, review, sign
     replies.set(id, { method, resolve });
     send({ id, method, params });
   });
-  const timer = setTimeout(() => fail('Antigravity exceeded the response deadline.'), timeoutMs);
+  const timer = setTimeout(() => fail('Antigravity exceeded the response deadline.', 'ACP_TIMEOUT'), timeoutMs);
 
   child.stderr.resume(); // Diagnostics can contain account details. Do not relay them.
   child.stdin.on('error', () => fail('Antigravity closed its input.'));
@@ -329,6 +329,7 @@ async function exchange(prompt, { cwd, timeoutMs, executable, args, review, sign
       ? 'Use only the crack_review evidence tools for this review. Read frozen evidence, cite file and line, and report actual check results.\n'
         + ANTIGRAVITY_REVIEW_GUIDE + '\n\n'
       : 'Work from the supplied text only. Do not use any tools.\n\n') + prompt);
+    if (result?.stopReason === 'cancelled') throw Object.assign(new Error('Antigravity was cancelled.'), { code: 'ACP_CANCELLED' });
     if (result?.stopReason !== 'end_turn' || !answer.trim()) {
       throw new Error('Antigravity did not complete a non-empty answer.');
     }
@@ -386,7 +387,8 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   process.once('SIGTERM', cancel);
   await main(cancellation.signal).catch((error) => {
     console.error(error.message);
-    process.exitCode = 1;
+    process.exitCode = cancellation.signal.aborted || error.code === 'ACP_CANCELLED' ? 130 :
+      error.code === 'ACP_TIMEOUT' ? 124 : 1;
   }).finally(() => {
     process.removeListener('SIGINT', cancel);
     process.removeListener('SIGTERM', cancel);

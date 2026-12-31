@@ -462,7 +462,7 @@ In the black window, type ((o)), then ((Enter)). If the new tab also shows the o
 
 ## What's new {#ujdonsagok}
 
-In 2.2.13, Filter lets you change the default 168 hours and 24 main threads. Sidebar badges clear when you visit the page. The overview keeps the colored edge until you resolve the item. Focus a button or hover over it for a short explanation. Use Workspace folder to allow read-only discovery. Opening a registered profile is a separate choice.
+In 2.2.29, Filter lets you change the default 168 hours and 24 main threads. Sidebar badges clear when you visit the page. The overview keeps the colored edge until you resolve the item. Focus a button or hover over it for a short explanation. Use Workspace folder to allow read-only discovery. Opening a registered profile is a separate choice.
 
 In 2.2.12, Launch and Approvals stay inside the dashboard and keep your project and thread selection.
 

@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import {Tail} from '../../plugins/codex-on-crack/skills/crack/viewer/src/tail.mjs';
 import {reduceEvents,safeModelLabel} from '../../plugins/codex-on-crack/skills/crack/viewer/src/model.mjs';
-import { DEFAULT_SESSION_LABEL, HEADER_CHUNK_BYTES, codexSessionHome, fileIdentity, indexedSessionTitles, isSessionId, isThreadId, readSessionHeader, sessionHeaderBytes, verifySessionPathIdentity } from './session-source.mjs';
+import { isPackedLog, logHandle, DEFAULT_SESSION_LABEL, HEADER_CHUNK_BYTES, codexSessionHome, fileIdentity, indexedSessionTitles, isSessionId, isThreadId, readSessionHeader, sessionHeaderBytes, verifySessionPathIdentity } from './session-source.mjs';
 const alias=id=>id?`session-${crypto.createHash('sha256').update(id).digest('hex').slice(0,16)}`:null;
 
 function observeSession(entry, workspace) {
@@ -16,8 +16,8 @@ function observeSession(entry, workspace) {
   }
   verifySessionPathIdentity(entry.file, stat, before);
   const limit = sessionHeaderBytes(stat);
-  const chunks = [];
-  for (let position = 0; position < limit;) {
+  const chunks = handle.header ? [handle.header] : [];
+  for (let position = 0; !handle.header && position < limit;) {
    const buffer = Buffer.alloc(Math.min(limit - position, HEADER_CHUNK_BYTES));
    const { bytesRead } = await handle.read(buffer, 0, buffer.length, position);
    if (!bytesRead) break;
@@ -34,6 +34,7 @@ function observeSession(entry, workspace) {
    observation.tracker = entry.track();
    observation.tail.onRecord = observation.tracker.record;
  }
+ if (isPackedLog(entry.file)) observation.tail.openDecoded = stat => logHandle(entry.file, stat);
  return observation;
 }
 

@@ -1,5 +1,5 @@
 import { tr, uiLocale, statusText } from './allapot.mjs';
-import { actionHints, active, panelFetch, el, icon, navSymbol, names, render, journal, events, status, errorText, idText } from './view.mjs';
+import { headline, actionHints, active, panelFetch, el, icon, navSymbol, names, render, journal, events, status, errorText, idText } from './view.mjs';
 import { statusWindow } from './csatolas.mjs';
 import { mailbox } from './mail.mjs';
 import { chatroom } from './cseveges.mjs';
@@ -50,7 +50,7 @@ const controller = registered && token
       show('home');
     }
   }) : null;
-let manual = false, folder = '', limited = false, revoked = false;
+let watchingCompanions = false, manual = false, folder = '', limited = false, revoked = false;
 function folderPrompt() {
   const box = el('dialog', 'folder-dialog'), title = el('h2', '', tr('Munkamappa'));
   title.id = 'folder-title';
@@ -65,9 +65,33 @@ function folderPrompt() {
   const close = el('button', 'btn', tr('Mégse'));
   const forget = el('button', 'btn', tr('Hozzáférés visszavonása'));
   const profile = el('button', 'btn', tr('Regisztrált profil megnyitása'));
+  const extra = el('input', '');
+  extra.type = 'checkbox';
+  extra.checked = watchingCompanions;
+  input.addEventListener('input', () => { extra.checked = false; }, {once:true});
+  extra.id = 'companion-access';
+  const inspect = el('button', 'btn', tr('VS Code és DevTools ellenőrzése'));
+  const output = el('p', 'sub');
+  output.setAttribute('role','status');
+  inspect.onclick = async () => {
+    inspect.disabled = true;
+    output.textContent = tr('Betöltés…');
+    try {
+      const response = await panelFetch('/api/desktop-status', {method:'POST', credentials:'omit', redirect:'error',
+        headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(8000)});
+      const status = response.ok && (await response.json()).status;
+      if (!status) throw Error();
+      output.textContent = [status.editor ? tr('Van VS Code-ablak.') : tr('Nem látható VS Code-ablak.'),
+        status.devtools ? tr('Fut DevTools MCP folyamat. A kapcsolat nem igazolt.') : tr('Nem észlelhető DevTools MCP folyamat.')].join(' ');
+    } catch { output.textContent = tr('Nem ellenőrizhető'); }
+    finally { inspect.disabled = false; }
+  };
   const row = el('div', 'folder-actions', allow, close);
   box.append(title, el('p', 'sub', tr('A panel csak a kiválasztott mappát és közvetlen repóit figyeli. Az időablakot és a szálak számát a Codex-szál melletti Szűrő gombbal állíthatod be. A helyi naplók alapján kapcsolja őket a repókhoz.')),
-    el('label', '', tr('A munkamappa teljes elérési útja'), input), row, error);
+    el('label', '', tr('A munkamappa teljes elérési útja'), input),
+    el('label','companion-opt',extra,tr('A Claude (VS Code) és az Antigravity helyi munkameneteinek figyelése is')),
+    el('p','sub',tr('A panel a helyi naplókat és az Antigravity indexét olvassa. Csak az engedélyezett mappához tartozó állapotokat mutatja. A hozzáférés a mappa bezárásáig él.')),
+    row, error, inspect, output);
   if (folder || manual) box.append(forget);
   if (!manual) box.append(el('hr', ''), el('p', 'sub', tr('Kézi csatlakoztatáshoz, indításhoz és jóváhagyáshoz külön megnyithatod a helyi regisztrációkat. Ez lezárja a mappa figyelését.')), profile);
   close.onclick = () => box.close();
@@ -91,7 +115,7 @@ function folderPrompt() {
       box.oncancel = null;
     }
   }
-  allow.onclick = () => apply({ folder: input.value.trim() });
+  allow.onclick = () => apply({ folder: input.value.trim(), companions: extra.checked });
   input.onkeydown = event => { if (event.key === 'Enter') allow.click(); };
   forget.onclick = () => apply({ folder: null });
   profile.onclick = () => apply({ manual: true });
@@ -138,7 +162,7 @@ const offline = page => registered
   : workspace && ['launch', 'chat', 'local', 'agents', 'rights', 'decision'].includes(page);
 const look = preview ? { ...defaults, pal: 'petrol', accent: 'a3', icons: 'line', bg: 'szerver', str: 90, box: 19 } : { ...defaults };
 if (preview) {
-  document.title = registered ? 'ATLAS 2.2.13' : workspace ? tr('ATLAS 2.2.13 · Saját mappa') : tr('ATLAS 2.2.13 · Kétnyelvű előnézet');
+  document.title = registered ? 'ATLAS 2.2.29' : workspace ? tr('ATLAS 2.2.29 · Saját mappa') : tr('ATLAS 2.2.29 · Kétnyelvű előnézet');
   const version = document.querySelector('.brand small');
   if (version && !registered) version.textContent = version.textContent.split(' · ')[0] + ' · ' + tr('Előnézet');
   // Translate only static shell text, before user content enters the DOM.
@@ -199,6 +223,7 @@ function apply(save = true) {
   const root = document.documentElement;
   for (const k of Object.keys(choices)) root.dataset[k] = look[k];
   root.style.fontSize = look.size + 'px';
+  placeHeader();
   root.style.setProperty('--ill', look.str / 100);
   root.style.setProperty('--box', 100 - look.box + '%');
   for (const b of $('options').querySelectorAll('button')) {
@@ -275,14 +300,23 @@ const starter = launchPage({ token: () => token, visible: () => state.page === '
 const compactPages = { work: jobs, posta: mail, chat: talk, local: files, rights: admin };
 const pages = { launch: starter.view, decision: decisions.view };
 for (const [key, section] of Object.entries(compactPages)) pages[key] = section.view;
+// The header stays beside the fixed corner. A narrow window has no room for that, there it scrolls with the page.
+function placeHeader() {
+  const app = document.querySelector('.app'), bar = $('pagebar'), rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const wide = app.clientWidth > 55 * rem;
+  if (wide === (bar.parentElement === app)) return;
+  const { activeElement: focus } = document;
+  if (wide) document.querySelector('.corner').after(bar, $('connection'));
+  else { $('scroll').prepend(bar); bar.append($('connection')); }
+  if (bar.contains(focus)) focus.focus({ preventScroll: true });
+}
 function pageHeader(page) {
   const bar = $('pagebar');
   if (bar.dataset.page === page) return;
   bar.dataset.page = page;
   const section = compactPages[page];
   bar.classList.toggle('compact', Boolean(section));
-  $('pageHeading').hidden = !section;
-  $('pageTitle').textContent = section ? names[page] : '';
+  $('pageTitle').textContent = page === 'home' ? tr('Ügynökök állapota') : names[page];
   if (section === mail && !workspace) {
     $('pageHeading').append(mail.summary);
     $('refresh').before(mail.compose);
@@ -390,7 +424,7 @@ function buttonHint(b) {
 }
 // One shared bubble for navigation, dynamic controls and annotated values.
 const tip = $('tip');
-const tipTargets = 'button, [role="button"], summary, [data-tip]';
+const tipTargets = 'button, [role="button"], summary, [data-tip], [data-clip]';
 let tipTimer, tipTarget;
 const watchTipTarget = new MutationObserver(() => {
   if (!tipTarget?.isConnected) hideTip();
@@ -406,7 +440,7 @@ function showTip(target, wait) {
   tipTarget = target;
   tipTimer = setTimeout(() => {
     if (!target.isConnected || !target.getClientRects().length) return hideTip();
-    const label = buttonHint(target);
+    const label = target.hasAttribute('data-clip') ? (target.scrollWidth > target.clientWidth ? target.textContent : '') : buttonHint(target);
     if (!label) return hideTip();
     const ids = target.getAttribute('aria-describedby');
     const descriptions = ids ? ids.split(/\s+/).map(id => $(id)?.textContent) : [target.dataset.sub !== label && target.dataset.sub];
@@ -453,6 +487,7 @@ document.addEventListener('scroll', hideTip, true);
 document.addEventListener('close', hideTip, true);
 window.addEventListener('resize', hideTip);
 window.addEventListener('blur', hideTip);
+window.addEventListener('resize', placeHeader);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); });
 // A list that the user has open now is not rebuilt under his hand. It is renewed when he leaves it.
 function choose(select, groups, value) {
@@ -578,6 +613,7 @@ function draw(fresh = false) {
   if (registered && state.page === 'home' && !projects.length && !state.stale && controller && !manual) {
     $('view').replaceChildren(folder ? el('section', 'pane', el('p', '', tr('Nincs friss Codex-szál ebben a mappában.'))) : accessHint());
   }
+  $('pageSum').textContent = showData && !shown ? headline(content, state) : '';
   if (manual && state.page === 'home' && !projects.length && !state.stale) {
     $('view').replaceChildren(el('section', 'pane', el('h2', '', tr('Munkamenet csatlakoztatása')),
       el('p', '', tr('A Munkamenet csatlakoztatása gombbal választhatsz helyi Codex-beszélgetést.'))));
@@ -780,6 +816,7 @@ async function refresh(rescan = false) {
     const scopeChanged = registered && (newFolder !== folder || manual !== !!result.manual);
     if (scopeChanged) clearData();
     folder = newFolder;
+    watchingCompanions = !!result.companions;
     manual = !!result.manual;
     if (controller) $('connect-session').hidden = !manual;
     limited = !!result.limited;
@@ -809,9 +846,9 @@ async function refresh(rescan = false) {
     if (!workspace && state.page === 'log') void admin.load();
     tick($('view'));
     message((revoked ? tr('A mappa már nem érhető el. Engedélyezd újra. ') : '') +
-      (folder ? folder + ' · ' + tr('Csak olvasás') + ' · ' : '') +
+      (folder ? folder + (watchingCompanions ? ' · Claude + Antigravity' : '') + ' · ' + tr('Csak olvasás') + ' · ' : '') +
       (limited ? tr('A lista részleges. ') : '') +
-      (gone ? tr('A kijelölés megszűnt. ') : '') + (registered ? tr('ATLAS 2.2.13 · Frissítve ') : workspace ? tr('ATLAS 2.2.13 · Saját mappa · Csak olvasás · ') : preview ? tr('ATLAS 2.2.13 · Plus mag · Mintaadatok · Küldés és indítás kikapcsolva · ') : tr('Projektadatok: csak olvasás · Frissítve ')) + last +
+      (gone ? tr('A kijelölés megszűnt. ') : '') + (registered ? tr('ATLAS 2.2.29 · Frissítve ') : workspace ? tr('ATLAS 2.2.29 · Saját mappa · Csak olvasás · ') : preview ? tr('ATLAS 2.2.29 · Plus mag · Mintaadatok · Küldés és indítás kikapcsolva · ') : tr('Projektadatok: csak olvasás · Frissítve ')) + last +
       (Array.isArray(result.notes) ? result.notes : []).filter(n => n.kind === 'skipped').map(n => tr(' · Kimaradt, mert nem olvasható: ') + n.label).join(''));
   } catch {
     if (current !== generation) return;

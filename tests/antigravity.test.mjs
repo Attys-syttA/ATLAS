@@ -34,7 +34,7 @@ const fakeAgent = String.raw`
           sessionId, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text } },
         } });
       }
-      reply(id, { stopReason: mode === 'truncated' ? 'max_tokens' : 'end_turn' });
+      reply(id, { stopReason: mode === 'cancelled' ? 'cancelled' : mode === 'truncated' ? 'max_tokens' : 'end_turn' });
     }
   });
 `;
@@ -64,7 +64,8 @@ test('Antigravity fails promptly if the executable is missing or the deadline ex
     assert.rejects(runAntigravity('Synthetic prompt', {
       executable: path.join(process.execPath, 'absent-acp-test-executable'),
     }), /Could not start Antigravity/),
-    assert.rejects(check('timeout', 700), /response deadline/),
+    assert.rejects(check('timeout', 700), { code: 'ACP_TIMEOUT' }),
+    assert.rejects(check('cancelled'), { code: 'ACP_CANCELLED' }),
   ]);
 });
 

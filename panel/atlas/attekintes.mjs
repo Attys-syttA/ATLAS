@@ -234,13 +234,13 @@ function chosenMember([id, a], jobs, stale) {
   el('div', 'ags', el('dl', '', pair(tr('Üzenetek ebben a beszélgetésben'), String(a.messages.filter(m => m.from !== 'note').length)), pair(tr('Legutóbbi üzenet'), last ? new Date(last.at).toLocaleString(uiLocale) : tr('Még nem volt')), pair(tr('Modell'), a.model ?? a.member.model ?? tr('Még nem ismert')), a.placed && pair(tr('A videókártyán fut'), onCard(a.placed)), jobs.length > 0 && pair(tr('A Codexnek végzett munkák'), String(jobs.length))), el('div', 'acts', open)),
   jobs.length > 0 && el('div', 'agj', [...jobs].sort((x, y) => at(lastOf(y)) - at(lastOf(x))).slice(0, 5).map(r => row(r, stale, 'tag-'))));
 }
-export function home(data, state, head, waiting, filtered, extra) {
+export function home(data, state, waiting, filtered, extra) {
   const { runs } = data, { stale } = state, jobs = m => runs.filter(r => r.agent === 'Ollama' && r.model === m.model), members = Object.entries(state.members ?? {}).filter(([, a]) => a.member);
   const member = members.find(([id]) => id === state.picked), picked = member || agents.includes(state.picked) ? state.picked : 'Codex';
   const of = agent => runs.filter(r => r.agent === agent);
   const outside = go('decision', tr('Összes jóváhagyás megnyitása szűrés nélkül'));
   outside.dataset.allDecisions = '';
-  return el('div', 'home', head, arranged([...agents.map(a => agentCard(a, of(a), stale, a === picked)), ...members.map(m => memberCard(m, m[0] === picked, jobs(m[1].member), stale))]),
+  return el('div', 'home', arranged([...agents.map(a => agentCard(a, of(a), stale, a === picked)), ...members.map(m => memberCard(m, m[0] === picked, jobs(m[1].member), stale))]),
     member ? chosenMember(member, jobs(member[1].member), stale) : chosen(picked, of(picked), stale, data.availability),
     shared(runs),
     el('aside', 'rcol', state.mail && mailCard(state.mail), el('section', waiting.length || state.outside ? 'ask hot' : 'ask', el('h2', '', tr('Jelentések és jóváhagyások')),
